@@ -11,11 +11,11 @@ const careLabel = { 1: 'Easy care', 2: 'Moderate care', 3: 'Needs attention' } a
 
 export function ProductCard({ product }: { product: Product }) {
   const { addItem, wishlist, toggleWishlist } = useCart()
-  const [sizeIndex, setSizeIndex] = useState(1)
+  const [sizeIndex, setSizeIndex] = useState(() => (product.sizes?.length > 1 ? 1 : 0))
   const [added, setAdded] = useState(false)
   const [imageLoaded, setImageLoaded] = useState(false)
   const saved = wishlist.includes(product.id)
-  const size = product.sizes[sizeIndex]
+  const size = product.sizes?.[sizeIndex] ?? product.sizes?.[0] ?? { label: 'Standard', price: 0 }
 
   function handleAdd(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation()
@@ -124,29 +124,31 @@ export function ProductCard({ product }: { product: Product }) {
               {size.mrp && <span className="text-xs text-muted-foreground line-through sm:text-sm">{formatINR(size.mrp)}</span>}
             </div>
           </div>
-          <fieldset className="flex items-center gap-1">
-            <legend className="sr-only">Choose size for {product.name}</legend>
-            {product.sizes.map((s, i) => (
-              <label
-                key={s.label}
-                className={`flex size-7 cursor-pointer items-center justify-center rounded-full border text-[11px] font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
-                  i === sizeIndex
-                    ? 'border-foreground bg-foreground text-background animate-pill-pop'
-                    : 'border-border text-foreground hover:border-foreground/40'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={`size-${product.id}`}
-                  value={s.label}
-                  checked={i === sizeIndex}
-                  onChange={() => setSizeIndex(i)}
-                  className="sr-only"
-                />
-                {s.label}
-              </label>
-            ))}
-          </fieldset>
+          {product.sizes?.length > 1 && (
+            <fieldset className="flex items-center gap-1">
+              <legend className="sr-only">Choose size for {product.name}</legend>
+              {product.sizes.map((s, i) => (
+                <label
+                  key={s.label}
+                  className={`flex size-7 cursor-pointer items-center justify-center rounded-full border text-[11px] font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+                    i === sizeIndex
+                      ? 'border-foreground bg-foreground text-background animate-pill-pop'
+                      : 'border-border text-foreground hover:border-foreground/40'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`size-${product.id}`}
+                    value={s.label}
+                    checked={i === sizeIndex}
+                    onChange={() => setSizeIndex(i)}
+                    className="sr-only"
+                  />
+                  {s.label}
+                </label>
+              ))}
+            </fieldset>
+          )}
         </div>
 
         <button

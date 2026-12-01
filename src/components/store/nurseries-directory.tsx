@@ -1,10 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowDownWideNarrow, ArrowRight, BadgeCheck, ChevronDown, MapPin, SlidersHorizontal, Star } from 'lucide-react'
 import { nurseries, products } from '@/components/store/products'
+import { getStorefrontNurseries, getStorefrontProducts } from '@/lib/api/storefront'
 
 const categories = [
   { id: 'all', label: 'All nurseries' },
@@ -25,30 +26,42 @@ const sortOptions: { id: SortId; label: string }[] = [
   { id: 'distance', label: 'Nearest first' },
 ]
 
-function matchesCategory(category: CategoryId, nursery: (typeof nurseries)[number]) {
+function matchesCategory(category: CategoryId, nursery: (typeof nurseries)[number], currentProducts: typeof products) {
   if (category === 'all') return true
   if (category === 'nearby') return nursery.distanceKm !== undefined && nursery.distanceKm < 10
   if (category === 'rooftop') return /rooftop|terrace/i.test(`${nursery.name} ${nursery.tagline} ${nursery.bio}`)
   if (category === 'bonsai') return /bonsai|exotic/i.test(`${nursery.specialty} ${nursery.bio}`)
-  return products.some((product) => product.nursery.id === nursery.id && product.filters.includes('flowering'))
+  return currentProducts.some((product) => (product.nursery.id === nursery.id || product.nursery.slug === nursery.slug) && product.filters.includes('flowering'))
 }
 
 export function NurseriesDirectory() {
+  const [growers, setGrowers] = useState(nurseries)
+  const [catalog, setCatalog] = useState(products)
   const [activeCategory, setActiveCategory] = useState<CategoryId>('all')
   const [activeSort, setActiveSort] = useState<SortId>('recommended')
+
+  useEffect(() => {
+    getStorefrontNurseries().then((data) => {
+      if (data && data.length > 0) setGrowers(data)
+    })
+    getStorefrontProducts().then((data) => {
+      if (data && data.length > 0) setCatalog(data)
+    })
+  }, [])
+
   const visibleNurseries = useMemo(() => {
-    const filtered = nurseries.filter((nursery) => matchesCategory(activeCategory, nursery))
+    const filtered = growers.filter((nursery) => matchesCategory(activeCategory, nursery, catalog))
     return [...filtered].sort((a, b) => {
       if (activeSort === 'rating') return b.rating - a.rating || a.name.localeCompare(b.name)
       if (activeSort === 'plants') {
-        const aCount = products.filter((product) => product.nursery.id === a.id).length
-        const bCount = products.filter((product) => product.nursery.id === b.id).length
+        const aCount = catalog.filter((product) => product.nursery.id === a.id || product.nursery.slug === a.slug).length
+        const bCount = catalog.filter((product) => product.nursery.id === b.id || product.nursery.slug === b.slug).length
         return bCount - aCount || a.name.localeCompare(b.name)
       }
       if (activeSort === 'distance') return (a.distanceKm ?? Number.POSITIVE_INFINITY) - (b.distanceKm ?? Number.POSITIVE_INFINITY)
-      return nurseries.indexOf(a) - nurseries.indexOf(b)
+      return growers.indexOf(a) - growers.indexOf(b)
     })
-  }, [activeCategory, activeSort])
+  }, [growers, catalog, activeCategory, activeSort])
 
   function resetControls() {
     setActiveCategory('all')

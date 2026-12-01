@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/store/layout/site-header'
 import { CartProvider } from '@/components/store/cart-context'
 import { ProductCard } from '@/components/store/product-card'
 import { products, filters, type ProductFilter } from '@/components/store/products'
+import { getStorefrontProducts } from '@/lib/api/storefront'
 
 const sortOptions = [
   { id: 'featured', label: 'Featured' },
@@ -15,6 +16,7 @@ const sortOptions = [
 ]
 
 export default function ShopPage() {
+  const [catalog, setCatalog] = useState(products)
   const [activeFilter, setActiveFilter] = useState<ProductFilter>('all')
   const [priceUnder499, setPriceUnder499] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -22,6 +24,12 @@ export default function ShopPage() {
   
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false)
   const [isMobileSortOpen, setIsMobileSortOpen] = useState(false)
+
+  useEffect(() => {
+    getStorefrontProducts().then((data) => {
+      if (data && data.length > 0) setCatalog(data)
+    })
+  }, [])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -50,7 +58,7 @@ export default function ShopPage() {
         : activeFilterLabel
 
   const displayProducts = useMemo(() => {
-    let result = [...products]
+    let result = [...catalog]
     if (activeFilter !== 'all') {
       result = result.filter(p => p.filters.includes(activeFilter))
     }
@@ -72,7 +80,7 @@ export default function ShopPage() {
       result.sort((a, b) => (b.rating || 0) - (a.rating || 0))
     }
     return result
-  }, [activeFilter, activeSort, priceUnder499, searchQuery])
+  }, [catalog, activeFilter, activeSort, priceUnder499, searchQuery])
 
   return (
     <CartProvider>

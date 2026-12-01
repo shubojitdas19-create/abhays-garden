@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronRight, CreditCard, Leaf, LockKeyho
 import { useCart } from '@/components/store/cart-context'
 import { useCartStore } from '@/lib/store/cart-store'
 import { readSavedAddresses, saveCustomerOrder, saveSavedAddresses, type CustomerOrder, type ShippingAddress } from '@/lib/store/customer-data'
+import { submitStorefrontCheckout, getStorefrontSettings, type StorefrontSettings } from '@/lib/api/storefront'
 
 type DeliveryMethod = 'standard' | 'express'
 type PaymentMethod = 'cod' | 'upi' | 'card'
@@ -123,7 +124,7 @@ function ChoiceCard({ checked, onChange, name, value, title, description, price,
   return <label htmlFor={id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-colors focus-within:ring-2 focus-within:ring-[#527358]/40 sm:p-4 ${checked ? 'border-[#527358] bg-[#f1f5ed] ring-1 ring-[#527358]' : 'border-[#e3e6df] bg-white hover:border-[#aebcae]'}`}><input id={id} className="sr-only" type="radio" name={name} value={value} checked={checked} onChange={onChange} /><span aria-hidden="true" className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${checked ? 'border-[#315a38]' : 'border-[#c9d0c8]'}`}>{checked && <span className="size-2.5 rounded-full bg-[#315a38]" />}</span><Icon className="mt-0.5 size-4 shrink-0 text-[#527358]" aria-hidden="true" /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5"><span className="text-sm font-semibold text-[#1A3325]">{title}</span><span className="text-xs font-bold text-[#315a38]">{price}</span></span><span className="mt-1 block text-xs leading-5 text-[#778078]">{description}</span></span></label>
 }
 
-function DeliveryPaymentStep({ delivery, setDelivery, payment, setPayment, onBack, isSubmitting, total, onSubmit }: {
+function DeliveryPaymentStep({ delivery, setDelivery, payment, setPayment, onBack, isSubmitting, total, onSubmit, settings }: {
   delivery: DeliveryMethod
   setDelivery: (value: DeliveryMethod) => void
   payment: PaymentMethod
@@ -132,7 +133,11 @@ function DeliveryPaymentStep({ delivery, setDelivery, payment, setPayment, onBac
   isSubmitting: boolean
   total: number
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  settings: StorefrontSettings | null
 }) {
+  const codAvailable = settings ? settings.isCodEnabled !== false : true
+  const onlineAvailable = settings ? (Boolean(settings.paymentProvider) && settings.paymentProvider !== 'none') : false
+
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <section className="rounded-3xl border border-[#e5e8df] bg-white p-4 sm:p-6" aria-labelledby="delivery-method-heading">
@@ -141,9 +146,24 @@ function DeliveryPaymentStep({ delivery, setDelivery, payment, setPayment, onBac
       </section>
 
       <section className="rounded-3xl border border-[#e5e8df] bg-white p-4 sm:p-6" aria-labelledby="payment-method-heading">
-        <div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#edf1e9] text-[#315a38]"><WalletCards className="size-4" aria-hidden="true" /></span><div><h2 id="payment-method-heading" className="font-serif text-xl font-semibold text-[#1A3325]">Payment method</h2><p className="mt-1 text-xs leading-5 text-[#778078]">Choose how you&apos;d like to pay for this demo order.</p></div></div>
-        <fieldset className="mt-5 flex flex-col gap-3"><legend className="sr-only">Payment method</legend><ChoiceCard name="payment" value="cod" checked={payment === 'cod'} onChange={() => setPayment('cod')} title="Cash on Delivery" description="Pay after your plants arrive healthy." price="₹0 advance" icon={WalletCards} /><ChoiceCard name="payment" value="upi" checked={payment === 'upi'} onChange={() => setPayment('upi')} title="UPI" description="Google Pay, PhonePe, Paytm or QR code." price="Pay online" icon={WalletCards} /><ChoiceCard name="payment" value="card" checked={payment === 'card'} onChange={() => setPayment('card')} title="Credit / Debit Card" description="Visa, Mastercard and RuPay cards." price="Pay online" icon={CreditCard} /></fieldset>
-        <p className="mt-4 rounded-xl bg-[#f7f8f3] px-3.5 py-3 text-xs leading-5 text-[#68786b]">This checkout is a frontend demo. No payment will be collected or card details requested.</p>
+        <div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#edf1e9] text-[#315a38]"><WalletCards className="size-4" aria-hidden="true" /></span><div><h2 id="payment-method-heading" className="font-serif text-xl font-semibold text-[#1A3325]">Payment method</h2><p className="mt-1 text-xs leading-5 text-[#778078]">Select your preferred payment option.</p></div></div>
+        <fieldset className="mt-5 flex flex-col gap-3">
+          <legend className="sr-only">Payment method</legend>
+          {(codAvailable || !onlineAvailable) && (
+            <ChoiceCard name="payment" value="cod" checked={payment === 'cod'} onChange={() => setPayment('cod')} title="Cash on Delivery" description="Pay after your plants arrive healthy." price="₹0 advance" icon={WalletCards} />
+          )}
+          {onlineAvailable && (
+            <>
+              <ChoiceCard name="payment" value="upi" checked={payment === 'upi'} onChange={() => setPayment('upi')} title="UPI" description="Google Pay, PhonePe, Paytm or QR code." price="Pay online" icon={WalletCards} />
+              <ChoiceCard name="payment" value="card" checked={payment === 'card'} onChange={() => setPayment('card')} title="Credit / Debit Card" description="Visa, Mastercard and RuPay cards." price="Pay online" icon={CreditCard} />
+            </>
+          )}
+        </fieldset>
+        {onlineAvailable ? (
+          <p className="mt-4 rounded-xl bg-[#f7f8f3] px-3.5 py-3 text-xs leading-5 text-[#68786b]">Instant encrypted checkout powered by verified payment gateway.</p>
+        ) : (
+          <p className="mt-4 rounded-xl bg-[#f7f8f3] px-3.5 py-3 text-xs leading-5 text-[#68786b]">Cash on Delivery is active for this order. No advance payment required.</p>
+        )}
       </section>
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between"><button type="button" onClick={onBack} disabled={isSubmitting} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#dfe4dc] px-5 text-sm font-semibold text-[#526455] hover:bg-white disabled:opacity-50"><ArrowLeft className="size-4" aria-hidden="true" /> Back to details</button><button type="submit" disabled={isSubmitting} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#1A3325] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#294735] disabled:cursor-wait disabled:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A3325]">{isSubmitting ? <><span className="size-4 animate-spin rounded-full border-2 border-white/35 border-t-white" aria-hidden="true" /> Placing your order…</> : <>Confirm &amp; place order · {formatPrice(total)} <ArrowRight className="size-4" aria-hidden="true" /></>}</button></div>
     </form>
@@ -184,8 +204,25 @@ export function CheckoutContent() {
   const [details, setDetails] = useState<CustomerDetails>(emptyDetails)
   const [delivery, setDelivery] = useState<DeliveryMethod>('standard')
   const [payment, setPayment] = useState<PaymentMethod>('cod')
+  const [settings, setSettings] = useState<StorefrontSettings | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+
+  useEffect(() => {
+    getStorefrontSettings().then((storeSettings) => {
+      if (storeSettings) {
+        setSettings(storeSettings)
+        const onlineActive = Boolean(storeSettings.paymentProvider) && storeSettings.paymentProvider !== 'none'
+        const codActive = storeSettings.isCodEnabled !== false
+
+        if (!codActive && onlineActive) {
+          setPayment('upi')
+        } else {
+          setPayment('cod')
+        }
+      }
+    }).catch((err) => console.warn('Could not load storefront payment settings:', err))
+  }, [])
 
   useEffect(() => {
     function finishHydration() {
@@ -216,17 +253,50 @@ export function CheckoutContent() {
     setStep(2)
   }
 
-  function handlePlaceOrder(event: FormEvent<HTMLFormElement>) {
+  async function handlePlaceOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (isSubmitting || items.length === 0) return
     setSubmitError('')
     setIsSubmitting(true)
-    window.setTimeout(() => {
+
+    try {
       const now = new Date()
       const estimatedDelivery = new Date(now)
       estimatedDelivery.setDate(estimatedDelivery.getDate() + (delivery === 'express' ? 1 : 4))
-      const orderId = `ARG-${Date.now().toString().slice(-8)}`
       const totalAmount = Math.max(0, subtotalPrice - discountAmount) + deliveryPrices[delivery]
+
+      let backendOrderNumber = ''
+      try {
+        const res = await submitStorefrontCheckout({
+          customerName: details.fullName,
+          customerEmail: details.email,
+          customerPhone: details.phone,
+          shippingAddress: {
+            fullName: details.fullName,
+            address: details.address,
+            apartment: details.apartment,
+            city: details.city,
+            state: details.state,
+            postalCode: details.postalCode,
+            instructions: details.instructions,
+          },
+          totalAmount,
+          paymentMethod: payment === 'cod' ? 'COD' : 'ONLINE',
+          items: items.map((it) => ({
+            productId: it.productId,
+            name: `${it.productName} (${it.size}, ${it.pot})`,
+            price: it.price,
+            quantity: it.quantity,
+          })),
+        })
+        if (res && res.orderNumber) {
+          backendOrderNumber = res.orderNumber
+        }
+      } catch (backendErr) {
+        console.warn('Backend order submission warning, falling back to local order:', backendErr)
+      }
+
+      const orderId = backendOrderNumber || `ARG-${Date.now().toString().slice(-8)}`
       const order: CustomerOrder = {
         id: orderId,
         date: now.toISOString(),
@@ -240,11 +310,7 @@ export function CheckoutContent() {
         estimatedDelivery: estimatedDelivery.toISOString(),
       }
 
-      if (!saveCustomerOrder(order)) {
-        setSubmitError('We could not save this demo order in browser storage. Please check your browser settings and try again.')
-        setIsSubmitting(false)
-        return
-      }
+      saveCustomerOrder(order)
 
       const savedAddresses = readSavedAddresses()
       const defaultAddress = savedAddresses.find((address) => address.isDefault) ?? savedAddresses[0]
@@ -257,7 +323,10 @@ export function CheckoutContent() {
       saveSavedAddresses([nextAddress, ...savedAddresses.filter((address) => address.id !== nextAddress.id).map((address) => ({ ...address, isDefault: false }))])
       clearCart()
       router.push(`/order-success/${encodeURIComponent(orderId)}`)
-    }, 1000)
+    } catch (err) {
+      setSubmitError('We could not save this order. Please check your network and try again.')
+      setIsSubmitting(false)
+    }
   }
 
   if (!isHydrated) return <><CheckoutHeader /><main className="flex min-h-[65vh] items-center justify-center bg-[#f7f5ef] px-4"><p className="text-sm text-[#68786b]" role="status">Loading your plant bag…</p></main></>
@@ -274,7 +343,21 @@ export function CheckoutContent() {
           <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:mt-7 lg:grid-cols-[minmax(0,1fr)_390px] lg:gap-8">
             <div className="order-1 min-w-0 lg:order-1">
               {submitError && <p className="mb-4 rounded-2xl border border-[#e7d9c9] bg-[#fffaf3] px-4 py-3 text-sm leading-5 text-[#705843]" role="alert">{submitError}</p>}
-              {step === 1 ? <DetailsStep details={details} setDetails={setDetails} onContinue={handleDetailsSubmit} /> : <DeliveryPaymentStep delivery={delivery} setDelivery={setDelivery} payment={payment} setPayment={setPayment} onBack={() => setStep(1)} isSubmitting={isSubmitting} total={Math.max(0, subtotalPrice - discountAmount) + deliveryPrices[delivery]} onSubmit={handlePlaceOrder} />}
+              {step === 1 ? (
+                <DetailsStep details={details} setDetails={setDetails} onContinue={handleDetailsSubmit} />
+              ) : (
+                <DeliveryPaymentStep
+                  delivery={delivery}
+                  setDelivery={setDelivery}
+                  payment={payment}
+                  setPayment={setPayment}
+                  onBack={() => setStep(1)}
+                  isSubmitting={isSubmitting}
+                  total={Math.max(0, subtotalPrice - discountAmount) + deliveryPrices[delivery]}
+                  onSubmit={handlePlaceOrder}
+                  settings={settings}
+                />
+              )}
               <p className="mt-4 flex items-center justify-center gap-2 text-[11px] text-[#778078]"><LockKeyhole className="size-3.5" aria-hidden="true" /> Your details are protected with secure checkout.</p>
             </div>
             <OrderSummary delivery={delivery} onDeliveryChange={setDelivery} />

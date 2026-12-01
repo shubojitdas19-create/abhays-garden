@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Circle, Clock3, Leaf, MapPin, MessageCircle, PackageCheck, Search, ShieldCheck, Sparkles, Truck } from 'lucide-react'
 import { useCart } from '@/components/store/cart-context'
 import { products } from '@/components/store/products'
-import { DEMO_ORDER_ID, readCustomerOrder, type CustomerOrder } from '@/lib/store/customer-data'
+import { DEMO_ORDER_ID, readCustomerOrder, fetchCustomerOrder, type CustomerOrder } from '@/lib/store/customer-data'
 
 const stages = [
   { title: 'Order confirmed', detail: 'Your order is safely with us.', icon: CheckCircle2 },
@@ -109,8 +109,15 @@ export function OrderConfirmation({ orderId }: { orderId: string }) {
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
-    setOrder(readCustomerOrder(normalizedOrderId))
-    setIsLoaded(true)
+    const local = readCustomerOrder(normalizedOrderId)
+    if (local) {
+      setOrder(local)
+      setIsLoaded(true)
+    }
+    fetchCustomerOrder(normalizedOrderId).then((res) => {
+      if (res) setOrder(res)
+      setIsLoaded(true)
+    })
   }, [normalizedOrderId])
 
   if (!isLoaded) return <main className="flex min-h-[70vh] items-center justify-center bg-[#f7f5ef] px-4"><p role="status" className="text-sm text-[#68786b]">Loading your order details…</p></main>
@@ -172,8 +179,15 @@ export function TrackOrderPage({ initialOrderId = '' }: { initialOrderId?: strin
       return
     }
     setIsOrderLoaded(false)
-    setMatchedOrder(readCustomerOrder(searchedOrderId))
-    setIsOrderLoaded(true)
+    const local = readCustomerOrder(searchedOrderId)
+    if (local) {
+      setMatchedOrder(local)
+      setIsOrderLoaded(true)
+    }
+    fetchCustomerOrder(searchedOrderId).then((res) => {
+      setMatchedOrder(res)
+      setIsOrderLoaded(true)
+    })
   }, [searchedOrderId])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -190,7 +204,14 @@ export function TrackOrderPage({ initialOrderId = '' }: { initialOrderId?: strin
 
   function refreshStatus() {
     setIsRefreshing(true)
-    window.setTimeout(() => setIsRefreshing(false), 700)
+    if (searchedOrderId) {
+      fetchCustomerOrder(searchedOrderId).then((res) => {
+        if (res) setMatchedOrder(res)
+        setIsRefreshing(false)
+      })
+    } else {
+      window.setTimeout(() => setIsRefreshing(false), 700)
+    }
   }
 
   const address = matchedOrder?.deliveryAddress

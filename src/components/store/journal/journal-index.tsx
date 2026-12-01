@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -16,21 +16,104 @@ import {
   getJournalCategory,
   journalArticles,
   journalCategories,
+  type JournalArticle,
   type JournalCategoryId,
 } from '@/lib/store/journal-data'
+import { getStorefrontJournalArticles } from '@/lib/api/storefront'
 
-export function JournalIndex() {
+export function JournalIndex({ initialArticles = [] }: { initialArticles?: JournalArticle[] }) {
   const [activeCategory, setActiveCategory] = useState<JournalCategoryId>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [customArticles, setCustomArticles] = useState<JournalArticle[]>(initialArticles)
+
+  useEffect(() => {
+    getStorefrontJournalArticles()
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const transformed: JournalArticle[] = data.map((d: any) => {
+            let steps = []
+            try {
+              steps = typeof d.steps === 'string' ? JSON.parse(d.steps) : d.steps || []
+            } catch {
+              steps = []
+            }
+
+            let bodyParagraphs = []
+            try {
+              bodyParagraphs =
+                typeof d.bodyParagraphs === 'string'
+                  ? JSON.parse(d.bodyParagraphs)
+                  : d.bodyParagraphs || [d.excerpt]
+            } catch {
+              bodyParagraphs = [d.excerpt]
+            }
+
+            let productSlugs = []
+            try {
+              productSlugs =
+                typeof d.featuredProductSlugs === 'string'
+                  ? JSON.parse(d.featuredProductSlugs)
+                  : d.featuredProductSlugs || []
+            } catch {
+              productSlugs = []
+            }
+
+            return {
+              slug: d.slug,
+              title: d.title,
+              excerpt: d.excerpt,
+              categoryId: (d.categoryId || 'seasonal-care') as any,
+              readTime: d.readTime || '4 min read',
+              publishedAt: new Intl.DateTimeFormat('en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              }).format(new Date(d.publishedAt || d.createdAt)),
+              isoDate: d.publishedAt || d.createdAt,
+              coverImage: d.coverImage || '/images/hero-rooftop.png',
+              heroCaption: d.heroCaption || d.title,
+              author: {
+                name: d.authorName || 'Abhay Sen',
+                role: d.authorRole || 'Founder & Master Grower',
+                bio: d.authorBio || 'Cultivating acclimatised indoor foliage on a South Kolkata terrace.',
+                avatar: d.authorAvatar || '/images/customer-1.jpg',
+                coverPhoto: d.coverImage || '/images/hero-rooftop.png',
+                nurserySlug: 'abhays-roof-garden',
+                nurseryName: "Abhay's Flagship Nursery",
+              },
+              featuredProductSlugs: productSlugs,
+              leadParagraph: d.leadParagraph || d.excerpt,
+              bodyParagraphs,
+              pullQuote: {
+                text: d.careTip || d.excerpt,
+                attribution: d.authorName || 'Abhay Sen',
+              },
+              stepsHeading: d.stepsHeading || 'Essential Care Routine',
+              steps,
+              closingParagraph:
+                'With mindful observation, your plants will reward you with lush, radiant growth.',
+              careTip: d.careTip || 'Water thoroughly only when topsoil is dry.',
+            }
+          })
+          setCustomArticles(transformed)
+        }
+      })
+      .catch((err) => console.warn('Journal fetch warning:', err))
+  }, [])
+
+  const allArticles = useMemo(() => {
+    const customSlugs = new Set(customArticles.map((a) => a.slug))
+    return [...customArticles, ...journalArticles.filter((a) => !customSlugs.has(a.slug))]
+  }, [customArticles])
 
   const featuredArticle = useMemo(
-    () => journalArticles.find((article) => article.isFeatured) ?? journalArticles[0],
-    [],
+    () => allArticles.find((article) => article.isFeatured) ?? allArticles[0],
+    [allArticles],
   )
 
   const filteredArticles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return journalArticles.filter((article) => {
+    return allArticles.filter((article) => {
       if (activeCategory !== 'all' && article.categoryId !== activeCategory) {
         return false
       }
@@ -42,7 +125,7 @@ export function JournalIndex() {
       }
       return true
     })
-  }, [activeCategory, searchQuery])
+  }, [activeCategory, searchQuery, allArticles])
 
   const hasFilters = activeCategory !== 'all' || searchQuery.trim() !== ''
 

@@ -1,15 +1,23 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { ArrowUpRight } from 'lucide-react'
 import { ProductCard } from '@/components/store/product-card'   
 import { filters, formatINR, products, type Filter } from '@/components/store/products'
+import { getStorefrontProducts } from '@/lib/api/storefront'
 import { useInView } from '@/hooks/use-in-view'
 import Link from 'next/link'
 
 export function Bestsellers() {
+  const [items, setItems] = useState(products)
   const [active, setActive] = useState<Filter>('all')
+
+  useEffect(() => {
+    getStorefrontProducts().then((res) => {
+      if (res && res.length > 0) setItems(res)
+    })
+  }, [])
   
   // Initialize scroll animation hooks
   const { ref: headerRef, isInView: headerInView } = useInView()
@@ -17,7 +25,7 @@ export function Bestsellers() {
   const { ref: gridRef, isInView: gridInView } = useInView({ threshold: 0.1 })
   const { ref: bottomRef, isInView: bottomInView } = useInView()
   
-  const filtered = products.filter((p) => p.filters.includes(active))
+  const filtered = items.filter((p) => p.filters.includes(active))
 
   let displayList = [...filtered]
   if (displayList.length > 0 && displayList.length < 8) {
@@ -151,7 +159,7 @@ export function Bestsellers() {
 
 function FeatureCard() {
   const featuredProduct = products.find((product) => product.id === 'fiddle-leaf-fig') ?? products[0]
-  const featuredSize = featuredProduct.sizes.find((size) => size.label === 'M') ?? featuredProduct.sizes[0]
+  const featuredSize = featuredProduct.sizes?.find((size) => size.label === 'M') ?? featuredProduct.sizes?.[0] ?? { label: 'M', price: 899 }
 
   return (
     <Link

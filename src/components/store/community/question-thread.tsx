@@ -38,6 +38,10 @@ import {
   type CommunityAnswer,
   type CommunityQuestion,
 } from '@/lib/store/community-data'
+import {
+  submitStorefrontCommunityAnswer,
+  getStorefrontCommunity,
+} from '@/lib/api/storefront'
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
@@ -74,10 +78,16 @@ async function compressReplyImage(file: File): Promise<string> {
   })
 }
 
-export function QuestionThread({ slug }: { slug: string }) {
+export function QuestionThread({
+  slug,
+  initialQuestion,
+}: {
+  slug: string
+  initialQuestion?: CommunityQuestion | null
+}) {
   const initialMatch = useMemo(
-    () => initialQuestions.find((q) => q.slug === slug) ?? null,
-    [slug],
+    () => initialQuestion ?? initialQuestions.find((q) => q.slug === slug) ?? null,
+    [initialQuestion, slug],
   )
 
   const [question, setQuestion] = useState<CommunityQuestion | null>(initialMatch)
@@ -105,6 +115,45 @@ export function QuestionThread({ slug }: { slug: string }) {
     setExtraAnswers(answersMap[slug] ?? [])
     setUpvotedIds(readUpvotedIds())
     setHydrated(true)
+
+    // Load from permanent MySQL database
+    getStorefrontCommunity()
+      .then((dbQuestions) => {
+        if (Array.isArray(dbQuestions)) {
+          const found = dbQuestions.find((q: any) => q.slug === slug)
+          if (found) {
+            const transformed: CommunityQuestion = {
+              id: found.id,
+              slug: found.slug,
+              title: found.title,
+              body: found.body,
+              plantName: found.plantName,
+              topicId: found.topicId,
+              authorName: found.authorName,
+              authorCity: found.authorCity || 'Kolkata',
+              timeAgo: 'Recently',
+              isoDate: found.createdAt,
+              upvotes: found.upvotes || 1,
+              photo: found.photo || undefined,
+              answers: (found.answers || []).map((ans: any) => ({
+                id: ans.id,
+                authorName: ans.authorName,
+                authorCity: ans.authorCity,
+                timeAgo: 'Recently',
+                isoDate: ans.createdAt,
+                body: ans.body,
+                upvotes: ans.upvotes || 0,
+                photo: ans.photo,
+                isOfficialNursery: ans.isOfficialNursery,
+                nurseryName: ans.nurseryName,
+                nurseryAvatar: ans.nurseryAvatar,
+              })),
+            }
+            setQuestion(transformed)
+          }
+        }
+      })
+      .catch((err) => console.warn('Community DB thread fetch warning:', err))
   }, [initialMatch, slug])
 
   useEffect(() => {
@@ -237,6 +286,17 @@ export function QuestionThread({ slug }: { slug: string }) {
     setReplyBody('')
     setReplyPhoto(undefined)
     setToastMessage('Your plant care advice has been posted!')
+
+    // Persist answer to MySQL database
+    if (question?.id) {
+      submitStorefrontCommunityAnswer({
+        questionId: question.id,
+        authorName: cleanName,
+        authorCity: cleanCity || undefined,
+        body: cleanBody,
+        photo: replyPhoto,
+      }).catch((err) => console.warn('Community answer DB save error:', err))
+    }
   }
 
   if (!question && hydrated) {

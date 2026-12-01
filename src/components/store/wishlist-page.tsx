@@ -24,7 +24,7 @@ export function WishlistPage() {
       {savedProducts.length ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           {savedProducts.map((product) => {
-            const size = product.sizes.find((option) => option.label === 'M') ?? product.sizes[0]
+            const size = product.sizes?.find((option) => option.label === 'M') ?? product.sizes?.[0] ?? { label: 'Standard', price: 0 }
             return (
               <article key={product.id} className="flex min-w-0 overflow-hidden rounded-2xl border border-[#e7e5dc] bg-white sm:flex-col">
                 <div className="relative aspect-square w-[38%] shrink-0 bg-[#edf1e9] sm:aspect-[4/4.3] sm:w-full">

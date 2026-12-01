@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { FooterSitemap, footerPolicyLinks } from './footer-sitemap'
+import { submitStorefrontLead } from '@/lib/api/storefront'
 import { 
   MapPin, 
   Phone, 
@@ -33,6 +34,8 @@ export function HomeFooter() {
   
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [leadName, setLeadName] = useState('')
+  const [leadContact, setLeadContact] = useState('')
 
   // Prevent background scrolling when FAQ modal is open
   useEffect(() => {
@@ -46,9 +49,18 @@ export function HomeFooter() {
 
   const handleLeadSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    submitStorefrontLead({
+      name: leadName || 'Storefront Club Subscriber',
+      phone: leadContact || 'N/A',
+      address: 'Kolkata, Online Subscriber',
+      message: 'Claimed 10% Off Welcome Voucher via Plant Care Club',
+    }).catch((err) => console.warn('Lead submit error:', err))
+
     setIsSubmitted(true)
     setTimeout(() => {
       setIsFormOpen(false)
+      setLeadName('')
+      setLeadContact('')
       setTimeout(() => setIsSubmitted(false), 500)
     }, 3000)
   }
@@ -90,8 +102,8 @@ export function HomeFooter() {
                     <X className="size-4" />
                   </button>
                 </div>
-                <input required type="text" placeholder="Full Name" className="h-12 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
-                <input required type="tel" placeholder="WhatsApp Number / Email" className="h-12 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
+                <input required type="text" value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Full Name" className="h-12 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
+                <input required type="text" value={leadContact} onChange={(e) => setLeadContact(e.target.value)} placeholder="WhatsApp Number / Email" className="h-12 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
                 <button type="submit" className="mt-2 h-12 w-full rounded-xl bg-[#E5A849] text-sm font-bold text-[#1A3325] transition-transform active:scale-95">
                   Claim My Discount
                 </button>

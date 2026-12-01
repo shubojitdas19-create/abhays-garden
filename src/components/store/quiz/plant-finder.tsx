@@ -218,8 +218,8 @@ export function PlantFinder() {
                   
                   <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2 sm:mt-6">
                     <div className="flex items-end gap-2">
-                      <span className="text-2xl font-bold tabular-nums text-[#0F291E] sm:text-3xl">₹{result.sizes[0].price}</span>
-                      {result.sizes[0].mrp && (
+                      <span className="text-2xl font-bold tabular-nums text-[#0F291E] sm:text-3xl">₹{result.sizes?.[0]?.price ?? 0}</span>
+                      {result.sizes?.[0]?.mrp && (
                         <span className="mb-1 text-sm font-medium tabular-nums text-muted-foreground line-through">₹{result.sizes[0].mrp}</span>
                       )}
                     </div>

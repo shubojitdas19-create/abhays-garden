@@ -1,5 +1,6 @@
 import type { CartItem } from '@/lib/store/cart-store'
 import { products } from '@/components/store/products'
+import { getStorefrontOrderDetails } from '@/lib/api/storefront'
 
 export type ShippingAddress = {
   fullName: string
@@ -148,4 +149,57 @@ export function createDemoOrder(): CustomerOrder {
     paymentMethod: 'cod',
     estimatedDelivery: '2026-11-27T10:00:00.000Z',
   }
+}
+
+export async function fetchCustomerOrder(orderId: string): Promise<CustomerOrder | null> {
+  const local = readCustomerOrder(orderId)
+  if (local) return local
+
+  try {
+    const live = await getStorefrontOrderDetails(orderId)
+    if (live) {
+      let stage = 1
+      if (live.status === 'processing') stage = 2
+      else if (live.status === 'dispatched' || live.status === 'shipped') stage = 3
+      else if (live.status === 'delivered') stage = 4
+
+      const customerOrder: CustomerOrder = {
+        id: live.orderNumber || live.id,
+        date: live.createdAt || new Date().toISOString(),
+        items: (live.items || []).map((it: any) => ({
+          productId: it.productId,
+          productName: it.product?.name || 'Homegrown Plant',
+          size: it.variant?.title || 'M',
+          pot: 'Standard Eco Nursery Pot',
+          price: Number(it.price || 0),
+          quantity: it.quantity || 1,
+          image: it.product?.media?.[0]?.url || '/images/monstera.png',
+          nurseryName: it.seller?.name || "Abhay's Flagship Nursery",
+        })),
+        totalAmount: Number(live.totalAmount || 0),
+        deliveryAddress: {
+          fullName: live.customerName || 'Valued Customer',
+          phone: live.customerPhone || '',
+          email: live.customerEmail || '',
+          address: live.shippingAddress || '',
+          apartment: '',
+          city: '',
+          state: '',
+          postalCode: '',
+          instructions: '',
+        },
+        status: live.status,
+        trackingStage: stage,
+        deliveryMethod: 'standard',
+        paymentMethod: live.paymentMethod === 'ONLINE' ? 'upi' : 'cod',
+        estimatedDelivery: live.deliveredAt || new Date(Date.now() + 86400000 * 3).toISOString(),
+      }
+      saveCustomerOrder(customerOrder)
+      return customerOrder
+    }
+  } catch (err) {
+    console.warn('Failed to fetch live order from backend:', err)
+  }
+
+  return orderId.toUpperCase() === DEMO_ORDER_ID ? createDemoOrder() : null
 }

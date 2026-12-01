@@ -8,6 +8,7 @@ import { NurseryBannerActions } from '@/components/store/nursery-banner-actions'
 import { NurseryCatalog } from '@/components/store/nursery-catalog'
 import { SiteHeader } from '@/components/store/layout/site-header'
 import { nurseries, products } from '@/components/store/products'
+import { getStorefrontNurseries, getStorefrontProducts } from '@/lib/api/storefront'
 
 type NurseryPageProps = {
   params: Promise<{ slug: string }>
@@ -19,7 +20,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: NurseryPageProps): Promise<Metadata> {
   const { slug } = await params
-  const nursery = nurseries.find((item) => item.slug === slug)
+  const allNurseries = await getStorefrontNurseries()
+  const nursery = allNurseries.find((item) => item.slug === slug) || nurseries.find((item) => item.slug === slug)
 
   return nursery
     ? {
@@ -32,11 +34,35 @@ export async function generateMetadata({ params }: NurseryPageProps): Promise<Me
 
 export default async function NurseryPage({ params }: NurseryPageProps) {
   const { slug } = await params
-  const nursery = nurseries.find((item) => item.slug === slug)
+  const allNurseries = await getStorefrontNurseries()
+  const nursery =
+    allNurseries.find(
+      (item) =>
+        item.slug === slug ||
+        (item.slug.includes('eden-green') && slug.includes('eden-green')) ||
+        (item.slug.includes('salt-lake') && slug.includes('salt-lake')) ||
+        (item.slug.includes('bonsai') && slug.includes('bonsai'))
+    ) ||
+    nurseries.find(
+      (item) =>
+        item.slug === slug ||
+        (item.slug.includes('eden-green') && slug.includes('eden-green')) ||
+        (item.slug.includes('salt-lake') && slug.includes('salt-lake')) ||
+        (item.slug.includes('bonsai') && slug.includes('bonsai'))
+    )
 
   if (!nursery) notFound()
 
-  const nurseryProducts = products.filter((product) => product.nursery.id === nursery.id)
+  const allProducts = await getStorefrontProducts()
+  const nurseryProducts = allProducts.filter(
+    (product) =>
+      product.nursery.id === nursery.id ||
+      product.nursery.slug === nursery.slug ||
+      product.nursery.name.toLowerCase() === nursery.name.toLowerCase() ||
+      (product.nursery.slug.includes('eden-green') && nursery.slug.includes('eden-green')) ||
+      (product.nursery.slug.includes('salt-lake') && nursery.slug.includes('salt-lake')) ||
+      (product.nursery.slug.includes('bonsai') && nursery.slug.includes('bonsai'))
+  )
 
   return (
     <CartProvider>

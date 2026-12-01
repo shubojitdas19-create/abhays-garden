@@ -19,6 +19,11 @@ import {
 import { nurseries } from '@/components/store/products'
 import { AskQuestionModal } from '@/components/store/community/ask-question-modal'
 import {
+  submitStorefrontLead,
+  getStorefrontCommunity,
+  submitStorefrontCommunityQuestion,
+} from '@/lib/api/storefront'
+import {
   communityTopics,
   getTopicById,
   initialQuestions,
@@ -62,6 +67,46 @@ export function CommunityFeed() {
     setUserQuestions(readStoredQuestions())
     setStoredAnswersMap(readStoredAnswersMap())
     setUpvotedIds(readUpvotedIds())
+
+    // Fetch permanent DB questions and answers
+    getStorefrontCommunity()
+      .then((dbQuestions) => {
+        if (Array.isArray(dbQuestions) && dbQuestions.length > 0) {
+          const transformed: CommunityQuestion[] = dbQuestions.map((q: any) => ({
+            id: q.id,
+            slug: q.slug,
+            title: q.title,
+            body: q.body,
+            plantName: q.plantName,
+            topicId: q.topicId,
+            authorName: q.authorName,
+            authorCity: q.authorCity || 'Kolkata',
+            timeAgo: 'Recently',
+            isoDate: q.createdAt,
+            upvotes: q.upvotes || 1,
+            photo: q.photo || undefined,
+            answers: (q.answers || []).map((ans: any) => ({
+              id: ans.id,
+              authorName: ans.authorName,
+              authorCity: ans.authorCity,
+              timeAgo: 'Recently',
+              isoDate: ans.createdAt,
+              body: ans.body,
+              upvotes: ans.upvotes || 0,
+              photo: ans.photo,
+              isOfficialNursery: ans.isOfficialNursery,
+              nurseryName: ans.nurseryName,
+              nurseryAvatar: ans.nurseryAvatar,
+            })),
+          }))
+
+          setUserQuestions((prev) => {
+            const ids = new Set(prev.map((p) => p.id))
+            return [...prev, ...transformed.filter((t) => !ids.has(t.id))]
+          })
+        }
+      })
+      .catch((err) => console.warn('Live community fetch error:', err))
   }, [])
 
   useEffect(() => {
@@ -155,6 +200,26 @@ export function CommunityFeed() {
       message: 'Your question is live in the Plant Care Clinic!',
       slug: newQuestion.slug,
     })
+
+    // Save to permanent MySQL database
+    submitStorefrontCommunityQuestion({
+      title: newQuestion.title,
+      body: newQuestion.body,
+      plantName: newQuestion.plantName,
+      topicId: newQuestion.topicId,
+      authorName: newQuestion.authorName,
+      authorCity: newQuestion.authorCity,
+      photo: newQuestion.photo,
+      slug: newQuestion.slug,
+    }).catch((err) => console.warn('Community DB save warning:', err))
+
+    // Sync question with Admin Portal leads so store owner receives it
+    submitStorefrontLead({
+      name: `${newQuestion.authorName} (${newQuestion.plantName})`,
+      phone: 'Community Q&A',
+      address: newQuestion.authorCity || 'Kolkata',
+      message: `[Community Plant Clinic - ${newQuestion.topicId}]\nTitle: ${newQuestion.title}\n\n${newQuestion.body}`,
+    }).catch((err) => console.warn('Community lead sync warning:', err))
   }
 
   return (

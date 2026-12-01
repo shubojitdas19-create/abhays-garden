@@ -24,8 +24,10 @@ const detailCopy: Record<DetailTab, { label: string; heading: string; body: stri
 
 export function ProductDetail({ product, relatedProducts }: ProductDetailProps) {
   const [activeImage, setActiveImage] = useState(0)
-  const [selectedSize, setSelectedSize] = useState(product.sizes.find((size) => size.label === 'M') ?? product.sizes[0])
-  const [selectedPotId, setSelectedPotId] = useState(product.pots[0]?.id ?? '')
+  const [selectedSize, setSelectedSize] = useState(
+    () => product.sizes?.find((size) => size.label === 'M') ?? product.sizes?.[0] ?? { label: 'Standard', price: 0 }
+  )
+  const [selectedPotId, setSelectedPotId] = useState(product.pots?.[0]?.id ?? '')
   const [quantity, setQuantity] = useState(1)
   const [activeTab, setActiveTab] = useState<DetailTab>('about')
   const [showStickyBar, setShowStickyBar] = useState(false)
@@ -48,9 +50,9 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
   const isWishlisted = wishlist.includes(product.id)
   const toggleProductWishlist = () => toggleWishlist(product.id)
 
-  const selectedPot = product.pots.find((pot) => pot.id === selectedPotId) ?? product.pots[0]
-  const price = selectedSize.price + (selectedPot?.price ?? 0)
-  const compareAt = selectedSize.mrp ? selectedSize.mrp + (selectedPot?.price ?? 0) : null
+  const selectedPot = product.pots?.find((pot) => pot.id === selectedPotId) ?? product.pots?.[0]
+  const price = (selectedSize?.price ?? 0) + (selectedPot?.price ?? 0)
+  const compareAt = selectedSize?.mrp ? selectedSize.mrp + (selectedPot?.price ?? 0) : null
   const savingsPercent = compareAt ? Math.round((1 - price / compareAt) * 100) : null
   const gallery = product.gallery.length > 0 ? product.gallery : [product.image]
   const category = product.filters.find((filter) => filter !== 'all')?.replaceAll('-', ' ') ?? 'plants'

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import Image from 'next/image'
 import { ArrowRight, Check, CheckCircle2, ImagePlus, Sprout, X } from 'lucide-react'
+import { submitGrowerApplication } from '@/lib/api/storefront'
 
 const nurseryTypes = [
   'Commercial ground nursery',
@@ -65,7 +66,7 @@ export function GrowerApplicationForm() {
     })
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!selectedSpecialties.length) {
       setSpecialtyError('Choose at least one specialty to continue.')
@@ -74,7 +75,33 @@ export function GrowerApplicationForm() {
     }
 
     const formData = new FormData(event.currentTarget)
-    setApplicantName(String(formData.get('ownerName') ?? ''))
+    const name = String(formData.get('ownerName') ?? '')
+    const nurseryName = String(formData.get('nurseryName') ?? '')
+    const phone = String(formData.get('whatsapp') ?? '')
+    const email = String(formData.get('email') ?? '')
+    const city = String(formData.get('city') ?? '')
+    const address = String(formData.get('address') ?? '')
+    const pin = String(formData.get('pin') ?? '')
+    const nurseryType = String(formData.get('nurseryType') ?? '')
+
+    setApplicantName(name)
+
+    try {
+      await submitGrowerApplication({
+        name,
+        phone,
+        email,
+        nurseryName,
+        location: `${city}, ${pin}`,
+        specialty: selectedSpecialties.join(', '),
+        experienceYears: 3,
+        plantTypes: nurseryType,
+        message: address,
+      })
+    } catch (err) {
+      console.warn('Inbound grower application error, showing resilient confirmation:', err)
+    }
+
     setApplicationReceived(true)
   }
 

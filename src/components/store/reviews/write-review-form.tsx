@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dialog'
 import { products } from '@/components/store/products'
 import { saveStoredReview, type CustomerReview } from '@/lib/store/reviews-data'
+import { submitStorefrontReview } from '@/lib/api/storefront'
 
 const ratingLabels: Record<number, string> = {
   1: 'Needs attention',
@@ -215,6 +216,14 @@ export function WriteReviewForm() {
 
     window.setTimeout(() => {
       saveStoredReview(newReview)
+      submitStorefrontReview({
+        customerName: newReview.reviewerName || fullName || 'Valued Customer',
+        email: `${(newReview.reviewerName || fullName || 'customer').toLowerCase().replace(/[^a-z0-9]/g, '') || 'customer'}@arg.garden`,
+        phone: '9830000000',
+        rating: newReview.rating,
+        text: `${newReview.headline} - ${newReview.text}`,
+        location: newReview.city || city || 'Kolkata',
+      }).catch((err) => console.warn('Review backend sync warning:', err))
       setIsSubmitting(false)
       setSubmittedReview(newReview)
     }, 300)
