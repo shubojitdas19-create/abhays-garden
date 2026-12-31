@@ -55,7 +55,7 @@ export const nurseries: Nursery[] = [
   {
     id: 'abhays-roof-garden',
     slug: 'abhays-roof-garden',
-    name: "Abhay's Flagship Nursery",
+    name: "Abhay's Roof Garden",
     tagline: 'Homegrown on our rooftop',
     location: 'Berhampore, West Bengal',
     rating: 4.9,

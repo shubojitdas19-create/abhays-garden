@@ -49,7 +49,7 @@ export function transformDbProduct(raw: any): Product {
   } else {
     sizes = [
       { label: 'S' as const, price: Number(raw.basePrice || 0), height: '20–30 cm' },
-      { label: 'M' as const, price: Number(raw.discountPrice || raw.basePrice || 0), height: '35–50 cm' },
+      { label: 'M' as const, price: Number(raw.basePrice || 0), height: '35–50 cm' },
     ]
   }
 
@@ -78,7 +78,7 @@ export function transformDbProduct(raw: any): Product {
   return {
     id: raw.id,
     slug: raw.slug,
-    tag: specs.tag || '001',
+    tag: specs.tag || String(raw.id || '').slice(0, 3).toUpperCase() || '001',
     name: raw.name,
     botanical: specs.botanical || raw.name,
     description: raw.description || '',
@@ -173,7 +173,7 @@ export async function getStorefrontNurseries(): Promise<Nursery[]> {
     const json = await res.json()
     const sellersList = Array.isArray(json.data) ? json.data : Array.isArray(json.sellers) ? json.sellers : []
     if (!json.success || sellersList.length === 0) {
-      return fallbackNurseries
+      return [fallbackNurseries[0]]
     }
 
     return [
@@ -206,7 +206,7 @@ export async function getStorefrontNurseries(): Promise<Nursery[]> {
     ]
   } catch (err) {
     console.warn('[Storefront SDK] Falling back to default nurseries:', err)
-    return fallbackNurseries
+    return [fallbackNurseries[0]]
   }
 }
 
@@ -267,6 +267,10 @@ export async function submitGrowerApplication(data: {
   experienceYears?: number
   plantTypes?: string
   message?: string
+  aadhaarNumber?: string
+  aadhaarDocUrl?: string
+  termsAccepted?: boolean
+  marketingConsent?: boolean
 }) {
   const res = await fetch(
     `${VANIJ_API_BASE}/api/storefront/${VANIJ_STORE_SLUG}/sellers/apply`,
@@ -277,6 +281,18 @@ export async function submitGrowerApplication(data: {
     }
   )
   return res.json()
+}
+
+export async function getGrowerApplicationStatus(email: string) {
+  try {
+    const res = await fetch(
+      `${VANIJ_API_BASE}/api/storefront/${VANIJ_STORE_SLUG}/sellers/apply?email=${encodeURIComponent(email)}`,
+      { cache: 'no-store' }
+    )
+    return res.json()
+  } catch {
+    return { success: false, data: null }
+  }
 }
 
 /**
@@ -335,8 +351,11 @@ export async function submitStorefrontReview(data: {
 export async function submitStorefrontLead(data: {
   name: string
   phone: string
+  email?: string
   address?: string
   message?: string
+  marketingConsent?: boolean
+  claimDiscount?: boolean
 }) {
   try {
     const res = await fetch(`${VANIJ_API_BASE}/api/storefront/${VANIJ_STORE_SLUG}/leads`, {
@@ -345,14 +364,30 @@ export async function submitStorefrontLead(data: {
       body: JSON.stringify({
         name: data.name,
         phone: data.phone,
+        email: data.email,
         address: data.address || 'Kolkata, West Bengal',
         message: data.message || 'Storefront Consultation Request',
+        marketingConsent: data.marketingConsent,
+        claimDiscount: data.claimDiscount,
       }),
     })
     return res.json()
   } catch (err) {
     console.warn('[Storefront SDK] Lead submission warning:', err)
     return { success: false }
+  }
+}
+
+export async function validateStorefrontPromoCode(code: string, subtotal: number) {
+  try {
+    const res = await fetch(`${VANIJ_API_BASE}/api/storefront/${VANIJ_STORE_SLUG}/coupons/validate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, subtotal }),
+    })
+    return res.json()
+  } catch {
+    return { success: false, error: 'Could not validate promo code.' }
   }
 }
 

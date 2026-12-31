@@ -28,6 +28,7 @@ import { AuthModal } from '@/components/store/account/auth-modal'
 import { useCart } from '@/components/store/cart-context'
 
 const navLinks = [
+  { label: 'Home', href: '/' },
   { label: 'Shop All', href: '/shop' },
   { label: 'Nurseries', href: '/nurseries' },
   { label: 'Community', href: '/community' },
@@ -37,11 +38,12 @@ const navLinks = [
 ]
 
 const mobileShopLinks = [
-  { label: 'Shop All Plants', href: '/shop', icon: Sprout, hint: '300+ rooftop-grown plants' },
-  { label: 'Bestsellers', href: '/#bestsellers', icon: Sparkles, hint: 'Most-loved indoor picks' },
+  { label: 'Home', href: '/', icon: Store, hint: 'Return to homepage' },
+  { label: 'Shop All Plants', href: '/shop', icon: Sprout, hint: 'Rooftop-grown plants' },
+  { label: 'Bestsellers', href: '/#bestsellers', icon: Sparkles, hint: 'Most-loved picks' },
   { label: 'Local Nurseries', href: '/nurseries', icon: Store, hint: 'Verified Bengal growers' },
   { label: 'Plant Finder Quiz', href: '/#plant-finder', icon: Search, hint: 'Match to your light' },
-  { label: '7-Day Guarantee', href: '/guarantee', icon: ShieldCheck, hint: '360° unboxing protection' },
+  { label: '24-Hour Claim Policy', href: '/guarantee', icon: ShieldCheck, hint: '360° unboxing protection' },
 ]
 
 const mobileCommunityLinks = [

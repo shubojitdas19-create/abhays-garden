@@ -170,26 +170,10 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
                     <label key={size.label} className={`relative flex min-h-[5.25rem] cursor-pointer flex-col justify-center rounded-2xl border px-3 py-2.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#527358] ${selected ? 'border-[#1A3325] bg-[#f1f4ee]' : 'border-[#e3e3d9] bg-white hover:border-[#abb8a9]'}`}>
                       <input type="radio" name={`size-${product.id}`} value={size.label} checked={selected} onChange={() => setSelectedSize(size)} className="sr-only" />
                       <span className="flex items-center justify-between text-sm font-semibold text-[#1A3325]">{size.label}{selected && <Check className="size-4" aria-hidden="true" />}</span>
-                      <span className="mt-1 text-xs text-[#68786b]">{size.label === 'S' ? '6” pot' : size.label === 'M' ? '8” pot' : '10” pot'}</span>
+                      {size.label === 'S' && <span className="mt-1 text-xs text-[#68786b]">6” pot</span>}
+                      {size.label === 'L' && <span className="mt-1 text-xs text-[#68786b]">10” pot</span>}
                       <span className="mt-1 text-xs font-medium text-[#1A3325]">{formatINR(size.price + (selectedPot?.price ?? 0))}</span>
                       {size.label === 'M' && <span className="absolute -top-2 right-2 rounded-full bg-[#1A3325] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white">Popular</span>}
-                    </label>
-                  )
-                })}
-              </div>
-            </fieldset>
-
-            <fieldset className="mt-6">
-              <legend className="text-sm font-semibold text-[#1A3325]">Choose a planter</legend>
-              <div className="mt-3 flex flex-col gap-2">
-                {product.pots.map((pot) => {
-                  const selected = selectedPotId === pot.id
-                  return (
-                    <label key={pot.id} className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#527358] sm:p-3.5 ${selected ? 'border-[#1A3325] bg-[#f1f4ee]' : 'border-[#e3e3d9] bg-white hover:border-[#abb8a9]'}`}>
-                      <input type="radio" name={`pot-${product.id}`} value={pot.id} checked={selected} onChange={() => setSelectedPotId(pot.id)} className="size-4 accent-[#1A3325]" />
-                      <span className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-[#f2f0e8]"><Image src={pot.image} alt="" fill sizes="44px" className="object-cover" /></span>
-                      <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#1A3325]">{pot.name}</span><span className="mt-0.5 block text-xs text-[#778078]">{pot.price === 0 ? 'Included' : `Add ${formatINR(pot.price)}`}</span></span>
-                      <span className="text-sm font-semibold text-[#1A3325]">{pot.price === 0 ? 'Free' : `+${formatINR(pot.price)}`}</span>
                     </label>
                   )
                 })}
@@ -214,7 +198,7 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
                 <ShoppingBag className="size-4" aria-hidden="true" /> {product.inStock ? 'Add to plant bag' : 'Out of stock'}
               </button>
             </div>
-            <p className="mt-3 flex items-center gap-2 text-xs text-[#68786b]"><ShieldCheck className="size-4 text-[#527358]" aria-hidden="true" />Wrong plant or transit damage only · unedited 360° video from before opening the seal/tape, sent with order ID within 7 days</p>
+            <p className="mt-3 flex items-center gap-2 text-xs text-[#68786b]"><ShieldCheck className="size-4 text-[#527358]" aria-hidden="true" />Wrong plant or transit damage only · unedited 360° video from before opening the seal/tape, sent with order ID within 24 hours after delivery (keep plant ID tag for wrong flower claims)</p>
 
             <div className="mt-7"><NurseryTrustBox nursery={product.nursery} /></div>
           </section>

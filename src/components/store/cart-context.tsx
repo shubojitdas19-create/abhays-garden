@@ -159,12 +159,18 @@ export function useCart() {
   const subtotalPrice = useCartStore((state) => state.subtotalPrice)
   const shippingFee = useCartStore((state) => state.shippingFee)
   const couponCode = useCartStore((state) => state.couponCode)
+  const couponDiscountType = useCartStore((state) => state.couponDiscountType)
+  const couponDiscountValue = useCartStore((state) => state.couponDiscountValue)
   const discountAmount =
-    couponCode === 'ROOFTOP10'
-      ? Math.min(subtotalPrice, Math.round(subtotalPrice * 0.1))
-      : couponCode === 'FIRSTPLANT'
-        ? Math.min(subtotalPrice, 100)
-        : 0
+    couponCode && couponDiscountType === 'percentage'
+      ? Math.min(subtotalPrice, Math.round((subtotalPrice * couponDiscountValue) / 100))
+      : couponCode && couponDiscountType === 'fixed'
+        ? Math.min(subtotalPrice, Math.round(couponDiscountValue))
+        : couponCode === 'ROOFTOP10' || couponCode === 'WELCOME10'
+          ? Math.min(subtotalPrice, Math.round(subtotalPrice * 0.1))
+          : couponCode === 'FIRSTPLANT'
+            ? Math.min(subtotalPrice, 100)
+            : 0
   const applyCouponCode = useCartStore((state) => state.applyCouponCode)
   const clearCouponCode = useCartStore((state) => state.clearCouponCode)
   const isCartOpen = useCartStore((state) => state.isCartOpen)

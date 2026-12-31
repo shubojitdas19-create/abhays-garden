@@ -19,13 +19,13 @@ import {
 } from 'lucide-react'
 
 const faqs = [
-  { q: "How does the 7-day plant claim window work?", a: "Claims apply strictly to plants damaged in transit or the wrong plant delivered. A continuous, unedited 360° unboxing video starting before opening the package seal or tape is mandatory. Send it with your order ID to WhatsApp support within 7 days; an eligible claim receives a free healthy replacement dispatched within 24–48 hours or a full refund." },
+  { q: "How does the 24-hour plant claim window work?", a: "Claims apply strictly to plants damaged in transit or the wrong plant delivered. A continuous, unedited 360° unboxing video starting before opening the package seal or tape is mandatory. Send it with your order ID to WhatsApp support within 24 hours after delivery; keep the plant ID tag for wrong-flower claims. Refund or replacement is decided by the nursery based on availability of the same plant, and eligible refunds cover the full plant price (delivery charges are not refundable)." },
   { q: "How are the plants packaged for safe transit?", a: "We use custom-engineered, eco-friendly corrugated boxes that lock the pot in place. The soil is covered with biodegradable coco-fiber mats to prevent spillage, ensuring the plant breathes while staying perfectly secure." },
   { q: "What if I don't know how to care for my plant?", a: "Every plant comes with a detailed, beginner-friendly physical care card. You can also message our WhatsApp support line anytime for personalized advice from our nursery experts." },
-  { q: "Are the pots included with the plants?", a: "Yes! All our plants come potted in nutrient-rich organic soil in a standard nursery pot. You can also upgrade to our premium ceramic or terracotta planters before adding to cart." },
+  { q: "Are the pots included with the plants?", a: "Yes! All our plants come potted in nutrient-rich organic soil in a standard nursery pot." },
   { q: "Can I gift a plant to someone else?", a: "Absolutely. Select the 'Add Gift Wrap' option at checkout. We will hand-wrap the plant in kraft paper with a ribbon and include a handwritten note with your custom message." },
   { q: "Do you use chemical pesticides or fertilizers?", a: "No. We pride ourselves on a 100% organic approach. We use neem oil for pest control and our own aged organic compost to ensure your home stays free from harsh agricultural chemicals." },
-  { q: "How long does delivery usually take?", a: "Orders are dispatched within 24 hours. Depending on your location, transit takes between 2 to 5 business days. You will receive a tracking link via WhatsApp and Email as soon as it ships." }
+  { q: "How long does delivery usually take?", a: "General dispatch time is 0–7 days from order confirmation, and standard transit estimate is 5–10 days. You will receive a tracking link via WhatsApp and Email as soon as it ships." }
 ]
 
 export function HomeFooter() {
@@ -34,8 +34,13 @@ export function HomeFooter() {
   
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [isSubmittingLead, setIsSubmittingLead] = useState(false)
   const [leadName, setLeadName] = useState('')
-  const [leadContact, setLeadContact] = useState('')
+  const [leadEmail, setLeadEmail] = useState('')
+  const [leadWhatsApp, setLeadWhatsApp] = useState('')
+  const [marketingConsent, setMarketingConsent] = useState(false)
+  const [issuedCode, setIssuedCode] = useState<string | null>(null)
+  const [leadError, setLeadError] = useState('')
 
   // Prevent background scrolling when FAQ modal is open
   useEffect(() => {
@@ -47,22 +52,39 @@ export function HomeFooter() {
     return () => { document.body.style.overflow = 'unset' }
   }, [isFaqOpen])
 
-  const handleLeadSubmit = (e: React.FormEvent) => {
+  const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    submitStorefrontLead({
+    setLeadError('')
+    if (!marketingConsent) {
+      setLeadError('Please accept the marketing & updates consent checkbox.')
+      return
+    }
+    setIsSubmittingLead(true)
+    const res = await submitStorefrontLead({
       name: leadName || 'Storefront Club Subscriber',
-      phone: leadContact || 'N/A',
-      address: 'Kolkata, Online Subscriber',
+      phone: leadWhatsApp,
+      email: leadEmail,
+      address: leadEmail,
+      marketingConsent: true,
+      claimDiscount: true,
       message: 'Claimed 10% Off Welcome Voucher via Plant Care Club',
-    }).catch((err) => console.warn('Lead submit error:', err))
+    })
+    setIsSubmittingLead(false)
 
+    if (!res?.success) {
+      setLeadError(res?.error || 'Could not claim discount. Please check your details.')
+      return
+    }
+
+    setIssuedCode(res.promoCode || 'WELCOME10')
     setIsSubmitted(true)
     setTimeout(() => {
       setIsFormOpen(false)
       setLeadName('')
-      setLeadContact('')
-      setTimeout(() => setIsSubmitted(false), 500)
-    }, 3000)
+      setLeadEmail('')
+      setLeadWhatsApp('')
+      setMarketingConsent(false)
+    }, 6000)
   }
 
   return (
@@ -92,20 +114,34 @@ export function HomeFooter() {
               <div className="flex h-full w-full flex-col items-center justify-center rounded-2xl border border-green-500/30 bg-green-500/10 p-6 text-center text-white backdrop-blur-sm">
                 <CheckCircle2 className="mb-2 size-8 text-green-400" />
                 <p className="font-bold">Welcome to the Club!</p>
-                <p className="text-xs text-white/70">Check your WhatsApp/Email for your code.</p>
+                <p className="mt-1 text-xs text-white/80">
+                  Your checkout discount code is <span className="font-mono font-bold text-[#E5A849]">{issuedCode || 'WELCOME10'}</span>. We&apos;ve also sent a confirmation to your email.
+                </p>
               </div>
             ) : (
               <form onSubmit={handleLeadSubmit} className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5 backdrop-blur-md border border-white/10 animate-in fade-in slide-in-from-bottom-4">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/60">Where should we send it?</span>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-white/60">Where should we send your code?</span>
                   <button type="button" onClick={() => setIsFormOpen(false)} className="text-white/60 hover:text-white">
                     <X className="size-4" />
                   </button>
                 </div>
-                <input required type="text" value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Full Name" className="h-12 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
-                <input required type="text" value={leadContact} onChange={(e) => setLeadContact(e.target.value)} placeholder="WhatsApp Number / Email" className="h-12 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
-                <button type="submit" className="mt-2 h-12 w-full rounded-xl bg-[#E5A849] text-sm font-bold text-[#1A3325] transition-transform active:scale-95">
-                  Claim My Discount
+                <input required type="text" value={leadName} onChange={(e) => setLeadName(e.target.value)} placeholder="Full Name" className="h-11 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
+                <input required type="email" value={leadEmail} onChange={(e) => setLeadEmail(e.target.value)} placeholder="Email Address" className="h-11 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
+                <input required type="tel" value={leadWhatsApp} onChange={(e) => setLeadWhatsApp(e.target.value)} placeholder="WhatsApp Number" className="h-11 w-full rounded-xl bg-white/10 px-4 text-sm text-white placeholder-white/40 outline-none focus:ring-2 focus:ring-[#E5A849]" />
+                <label className="flex items-start gap-2.5 text-left text-[11px] leading-relaxed text-white/75 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={marketingConsent}
+                    onChange={(e) => setMarketingConsent(e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 rounded border-white/30 accent-[#E5A849]"
+                  />
+                  <span>I agree to receive plant care tips, order updates, and promotional offers via Email and WhatsApp from Abhay&apos;s Roof Garden.</span>
+                </label>
+                {leadError && <p className="text-xs text-rose-300">{leadError}</p>}
+                <button type="submit" disabled={isSubmittingLead} className="mt-1 h-11 w-full rounded-xl bg-[#E5A849] text-sm font-bold text-[#1A3325] transition-transform active:scale-95 disabled:opacity-60">
+                  {isSubmittingLead ? 'Sending Code...' : 'Claim My Discount'}
                 </button>
               </form>
             )}
@@ -141,20 +177,9 @@ export function HomeFooter() {
               </span>
             </Link>
 
-            <div className="max-w-sm text-sm text-white/70">
-              <p>Nursery-grown plants, hardened on our rooftop and delivered fresh to your door in eco-friendly packaging.</p>
-            </div>
-            
-            <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-widest text-white/50">Watch our rooftop bloom on your feed 👇</p>
-              <div className="flex items-center gap-4">
-                <a href="https://www.facebook.com/share/1GHSBTPFXm/" target="_blank" rel="noopener noreferrer" className="flex size-10 items-center justify-center rounded-full bg-white/5 text-white transition-colors hover:bg-[#1877F2] hover:text-white border border-white/10">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4.5"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" /></svg>
-                </a>
-                <a href="https://www.instagram.com/abhaysroofgarden_2026?srtk=MWdpMTEzdTdsaThkdQ==" target="_blank" rel="noopener noreferrer" className="flex size-10 items-center justify-center rounded-full bg-white/5 text-white transition-colors hover:bg-[#E1306C] hover:text-white border border-white/10">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4.5"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-                </a>
-              </div>
+            <div className="text-xs text-white/60 space-y-1">
+              <p>Trade Reg. No.: <span className="font-mono text-white/80">9452</span> (WB P&amp;RD)</p>
+              <p>MSME / Udyam: <span className="font-mono text-white/80">UDYAM-WB-13-0183515</span></p>
             </div>
           </div>
 

@@ -103,6 +103,11 @@ export function RooftopStory() {
               <p>
                 Every single plant spends at least 90 days acclimating to real weather on our rooftop. This means by the time a plant arrives at your doorstep, it is hardened, deeply rooted, and ready to thrive.
               </p>
+              <div className="mt-2 rounded-2xl border border-[#dfe4dc] bg-white/80 p-4 text-xs leading-6 text-[#304b37]">
+                <p className="font-semibold text-[#1A3325]">Verified Government Registrations</p>
+                <p>WB P&amp;RD Trade Licence No.: <span className="font-mono font-semibold">9452</span> (Valid 2026–2029, Manindranagar GP, Berhampore)</p>
+                <p>MSME / Udyam Registration No.: <span className="font-mono font-semibold">UDYAM-WB-13-0183515</span> (Micro Enterprise)</p>
+              </div>
             </div>
 
             {/* NEW: Structured, Centered 3-Column Stats Box for Perfect Mobile Layout */}

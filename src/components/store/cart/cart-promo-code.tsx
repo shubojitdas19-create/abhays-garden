@@ -3,17 +3,32 @@
 import { useState } from 'react'
 import { Check, ChevronDown, Tag, X } from 'lucide-react'
 import { useCart } from '@/components/store/cart-context'
+import { validateStorefrontPromoCode } from '@/lib/api/storefront'
 
 export function CartPromoCode({ inputId }: { inputId: string }) {
-  const { couponCode, applyCouponCode, clearCouponCode } = useCart()
+  const { couponCode, subtotalPrice, applyCouponCode, clearCouponCode } = useCart()
   const [isOpen, setIsOpen] = useState(false)
   const [code, setCode] = useState('')
+  const [isValidating, setIsValidating] = useState(false)
   const [message, setMessage] = useState('')
   const isApplied = Boolean(couponCode)
 
-  function applyCode() {
-    const applied = applyCouponCode(code)
-    setMessage(applied ? `${couponCode ? 'Coupon updated' : 'Coupon applied'}: ${code.trim().toUpperCase()}` : 'That code isn’t valid. Try ROOFTOP10 or FIRSTPLANT.')
+  async function applyCode() {
+    const trimmed = code.trim().toUpperCase()
+    if (!trimmed) return
+    setIsValidating(true)
+    const remote = await validateStorefrontPromoCode(trimmed, subtotalPrice)
+    setIsValidating(false)
+
+    if (remote?.success && remote.data) {
+      applyCouponCode(remote.data.code, remote.data.discountType === 'fixed' ? 'fixed' : 'percentage', Number(remote.data.discountValue))
+      setMessage(`Coupon applied: ${remote.data.code}`)
+      setCode('')
+      return
+    }
+
+    const applied = applyCouponCode(trimmed)
+    setMessage(applied ? `Coupon applied: ${trimmed}` : (remote?.error || 'That code isn’t valid. Try WELCOME10 or ROOFTOP10.'))
     if (applied) setCode('')
   }
 

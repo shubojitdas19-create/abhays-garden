@@ -187,7 +187,7 @@ export function Hero() {
         {[
           { i: Truck, t: "Safe Doorstep Delivery", d: "Packed to arrive fresh & healthy", href: "/shipping" },
           { i: Leaf, t: "Nursery-Grown Quality", d: "Raised on our own rooftop", href: "/nurseries" },
-          { i: ShieldCheck, t: "7-Day Claim Window", d: "Wrong plant or transit damage · unedited 360° video before opening", href: "/guarantee" },
+          { i: ShieldCheck, t: "24-Hour Claim Window", d: "Wrong plant or transit damage · unedited 360° video within 24 hrs after delivery", href: "/guarantee" },
         ].map(({ i: Icon, t, d, href }) => (
           <Link key={t} href={href} className="group flex items-center gap-4 rounded-xl border bg-card p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#cfd8cc] hover:shadow-md">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-secondary text-primary transition-colors group-hover:bg-[#1A3325] group-hover:text-white">

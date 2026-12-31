@@ -21,11 +21,13 @@ type CartStore = {
   shippingFee: number
   isCartOpen: boolean
   couponCode: string | null
+  couponDiscountType: 'percentage' | 'fixed' | null
+  couponDiscountValue: number
   wishlist: string[]
   toggleWishlist: (productId: string) => void
   removeFromWishlist: (productId: string) => void
   addItem: (item: CartItemInput) => void
-  applyCouponCode: (code: string) => boolean
+  applyCouponCode: (code: string, discountType?: 'percentage' | 'fixed', discountValue?: number) => boolean
   clearCouponCode: () => void
   removeItem: (productId: string, size: string, pot: string) => void
   updateQuantity: (productId: string, size: string, pot: string, quantity: number) => void
@@ -74,6 +76,8 @@ export const useCartStore = create<CartStore>()(
       shippingFee: 99,
       isCartOpen: false,
       couponCode: null,
+      couponDiscountType: null,
+      couponDiscountValue: 0,
       wishlist: [],
       toggleWishlist: (productId) => {
         if (!productId) return
@@ -82,13 +86,28 @@ export const useCartStore = create<CartStore>()(
           : [...state.wishlist, productId] }))
       },
       removeFromWishlist: (productId) => set((state) => ({ wishlist: state.wishlist.filter((id) => id !== productId) })),
-      applyCouponCode: (code) => {
+      applyCouponCode: (code, discountType, discountValue) => {
         const normalized = code.trim().toUpperCase()
-        if (normalized !== 'ROOFTOP10' && normalized !== 'FIRSTPLANT') return false
-        set({ couponCode: normalized })
-        return true
+        if (!normalized) return false
+        if (discountType && typeof discountValue === 'number') {
+          set({
+            couponCode: normalized,
+            couponDiscountType: discountType,
+            couponDiscountValue: discountValue,
+          })
+          return true
+        }
+        if (normalized === 'ROOFTOP10' || normalized === 'WELCOME10') {
+          set({ couponCode: normalized, couponDiscountType: 'percentage', couponDiscountValue: 10 })
+          return true
+        }
+        if (normalized === 'FIRSTPLANT') {
+          set({ couponCode: normalized, couponDiscountType: 'fixed', couponDiscountValue: 100 })
+          return true
+        }
+        return false
       },
-      clearCouponCode: () => set({ couponCode: null }),
+      clearCouponCode: () => set({ couponCode: null, couponDiscountType: null, couponDiscountValue: 0 }),
       addItem: (item) => {
         if (!item.productId || !item.productName || !item.size || !item.pot || !item.image || !item.nurseryName) return
         if (!Number.isFinite(item.price) || item.price < 0) return

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import Image from 'next/image'
-import { ArrowRight, Check, CheckCircle2, ImagePlus, Sprout, X } from 'lucide-react'
-import { submitGrowerApplication } from '@/lib/api/storefront'
+import { ArrowRight, Check, CheckCircle2, ImagePlus, LockKeyhole, ShieldCheck, Sprout, X } from 'lucide-react'
+import { getGrowerApplicationStatus, submitGrowerApplication } from '@/lib/api/storefront'
 
 const nurseryTypes = [
   'Commercial ground nursery',
@@ -22,8 +22,71 @@ export function GrowerApplicationForm() {
   const [photoError, setPhotoError] = useState('')
   const [previewUrls, setPreviewUrls] = useState<string[]>([])
   const [applicantName, setApplicantName] = useState('')
+  const [accountEmail, setAccountEmail] = useState('')
+  const [accountInput, setAccountInput] = useState('')
+  const [appStatus, setAppStatus] = useState<{ status: string; sellerCode?: string | null; businessName?: string } | null>(null)
+  const [aadhaarNumber, setAadhaarNumber] = useState('')
+  const [aadhaarDocDataUrl, setAadhaarDocDataUrl] = useState('')
+  const [aadhaarDocName, setAadhaarDocName] = useState('')
+  const [termsAccepted, setTermsAccepted] = useState(false)
+  const [marketingConsent, setMarketingConsent] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [applicationReceived, setApplicationReceived] = useState(false)
   const confirmationRef = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const savedEmail = typeof window !== 'undefined' ? window.localStorage.getItem('arg_account_email') : null
+    if (savedEmail && savedEmail.includes('@')) {
+      setAccountEmail(savedEmail)
+      setAccountInput(savedEmail)
+      getGrowerApplicationStatus(savedEmail).then((res) => {
+        if (res?.success && res.data) setAppStatus(res.data)
+      })
+    }
+  }, [])
+
+  function handleAccountLogin(e: FormEvent) {
+    e.preventDefault()
+    const clean = accountInput.trim().toLowerCase()
+    if (!clean.includes('@')) return
+    window.localStorage.setItem('arg_account_email', clean)
+    setAccountEmail(clean)
+    getGrowerApplicationStatus(clean).then((res) => {
+      if (res?.success && res.data) setAppStatus(res.data)
+      else setAppStatus(null)
+    })
+  }
+
+  function handleAadhaarFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setFormError('Please upload Aadhaar card as JPG, PNG, or WebP.')
+      return
+    }
+    setFormError('')
+    setAadhaarDocName(file.name)
+    const reader = new FileReader()
+    reader.onload = () => {
+      const img = new window.Image()
+      img.onload = () => {
+        const canvas = document.createElement('canvas')
+        const maxW = 900
+        const scale = img.width > maxW ? maxW / img.width : 1
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        const ctx = canvas.getContext('2d')
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+          setAadhaarDocDataUrl(canvas.toDataURL('image/jpeg', 0.72))
+        }
+      }
+      img.src = String(reader.result || '')
+    }
+    reader.readAsDataURL(file)
+  }
 
   useEffect(() => {
     const urls = photos.map((photo) => URL.createObjectURL(photo))
@@ -68,9 +131,27 @@ export function GrowerApplicationForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    setFormError('')
+    if (!accountEmail) {
+      setFormError('Please sign in with your My Account email above before applying.')
+      return
+    }
     if (!selectedSpecialties.length) {
       setSpecialtyError('Choose at least one specialty to continue.')
       document.getElementById('specialty-indoor')?.focus()
+      return
+    }
+    const cleanAadhaar = aadhaarNumber.replace(/\D/g, '')
+    if (cleanAadhaar.length !== 12) {
+      setFormError('Please enter a valid 12-digit Aadhaar number.')
+      return
+    }
+    if (!aadhaarDocDataUrl) {
+      setFormError('Please upload a clear photo of your Aadhaar card for KYC verification.')
+      return
+    }
+    if (!termsAccepted) {
+      setFormError('Please accept the Seller Registration Terms & Conditions.')
       return
     }
 
@@ -78,16 +159,17 @@ export function GrowerApplicationForm() {
     const name = String(formData.get('ownerName') ?? '')
     const nurseryName = String(formData.get('nurseryName') ?? '')
     const phone = String(formData.get('whatsapp') ?? '')
-    const email = String(formData.get('email') ?? '')
+    const email = accountEmail || String(formData.get('email') ?? '')
     const city = String(formData.get('city') ?? '')
     const address = String(formData.get('address') ?? '')
     const pin = String(formData.get('pin') ?? '')
     const nurseryType = String(formData.get('nurseryType') ?? '')
 
     setApplicantName(name)
+    setIsSubmitting(true)
 
     try {
-      await submitGrowerApplication({
+      const res = await submitGrowerApplication({
         name,
         phone,
         email,
@@ -97,9 +179,18 @@ export function GrowerApplicationForm() {
         experienceYears: 3,
         plantTypes: nurseryType,
         message: address,
+        aadhaarNumber: cleanAadhaar,
+        aadhaarDocUrl: aadhaarDocDataUrl,
+        termsAccepted: true,
+        marketingConsent,
       })
+      if (res?.success) {
+        setAppStatus({ status: 'pending', businessName: nurseryName })
+      }
     } catch (err) {
-      console.warn('Inbound grower application error, showing resilient confirmation:', err)
+      console.warn('Inbound grower application error:', err)
+    } finally {
+      setIsSubmitting(false)
     }
 
     setApplicationReceived(true)
@@ -111,6 +202,62 @@ export function GrowerApplicationForm() {
 
   return (
     <>
+      <div className="mb-5 rounded-[1.5rem] border border-[#dfe4dc] bg-[#f4f7f1] p-4 sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#365440]">
+              <LockKeyhole className="size-3.5" /> Step 1: My Account Sign-In
+            </p>
+            <p className="mt-1 text-xs text-[#5c6a5f]">
+              {accountEmail
+                ? `Signed in as ${accountEmail}. Your approval status & Seller ID appear here.`
+                : 'Sign in with your email first so you can track approval and view your Seller ID here.'}
+            </p>
+          </div>
+          {accountEmail && (
+            <button
+              type="button"
+              onClick={() => {
+                window.localStorage.removeItem('arg_account_email')
+                setAccountEmail('')
+                setAppStatus(null)
+              }}
+              className="text-xs font-semibold text-[#527358] underline underline-offset-4"
+            >
+              Switch account
+            </button>
+          )}
+        </div>
+        {!accountEmail && (
+          <form onSubmit={handleAccountLogin} className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <input
+              type="email"
+              required
+              value={accountInput}
+              onChange={(e) => setAccountInput(e.target.value)}
+              placeholder="Enter your account email"
+              className="h-10 flex-1 rounded-xl border border-[#cfd8cc] bg-white px-3.5 text-sm text-[#1A3325] outline-none focus:border-[#527358]"
+            />
+            <button type="submit" className="h-10 rounded-xl bg-[#1A3325] px-4 text-xs font-semibold text-white hover:bg-[#294735]">
+              Continue with Email
+            </button>
+          </form>
+        )}
+        {appStatus && (
+          <div className="mt-3 rounded-xl border border-[#cfd8cc] bg-white p-3.5 text-xs text-[#1A3325]">
+            <p className="font-semibold">
+              Application Status ({appStatus.businessName}):{' '}
+              <span className="uppercase text-[#365440]">{appStatus.status}</span>
+            </p>
+            {appStatus.sellerCode && (
+              <p className="mt-1 font-mono font-bold text-[#1A3325]">
+                Official Seller ID: {appStatus.sellerCode}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
       <form onSubmit={handleSubmit} className="rounded-[1.5rem] border border-[#e4e8df] bg-white p-4 shadow-[0_16px_45px_rgba(26,51,37,0.07)] sm:rounded-[2rem] sm:p-7 lg:p-8">
         <div className="mb-6 border-b border-[#ecefe9] pb-5 sm:mb-7">
           <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#a65f2b]">Grower application</p>
@@ -133,7 +280,7 @@ export function GrowerApplicationForm() {
           </label>
           <label className={labelClassName}>
             Email address <span className="text-[#a65f2b]">*</span>
-            <input className={inputClassName} name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
+            <input className={inputClassName} name="email" type="email" autoComplete="email" value={accountEmail} onChange={(e) => setAccountEmail(e.target.value)} placeholder="you@example.com" required />
           </label>
           <label className={`${labelClassName} sm:col-span-2`}>
             Nursery type <span className="text-[#a65f2b]">*</span>
@@ -199,10 +346,57 @@ export function GrowerApplicationForm() {
           )}
         </div>
 
-        <button type="submit" className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1A3325] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#294735] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A3325]">
-          Review my application <ArrowRight className="size-4" aria-hidden="true" />
+          <div className="mt-6 rounded-2xl border border-[#dfe4dc] bg-[#fbfaf6] p-4 space-y-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#1A3325]">
+              <ShieldCheck className="size-4 text-[#365440]" />
+              <span>Encrypted Aadhaar KYC Verification (Admin-Only Access)</span>
+            </div>
+            <label className={labelClassName}>
+              12-Digit Aadhaar Number <span className="text-[#a65f2b]">*</span>
+              <input
+                className={inputClassName}
+                type="text"
+                inputMode="numeric"
+                maxLength={12}
+                pattern="[0-9]{12}"
+                value={aadhaarNumber}
+                onChange={(e) => setAadhaarNumber(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                placeholder="Enter 12-digit Aadhaar number"
+                required
+              />
+            </label>
+            <div>
+              <p className={labelClassName}>Upload Aadhaar Card Photo <span className="text-[#a65f2b]">*</span></p>
+              <label className="mt-1.5 flex cursor-pointer items-center justify-between rounded-xl border border-dashed border-[#bfcbbd] bg-white px-4 py-3 text-xs text-[#365440] hover:border-[#527358]">
+                <span>{aadhaarDocName ? `Selected: ${aadhaarDocName}` : 'Choose JPG, PNG, or WebP Aadhaar image'}</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAadhaarFileChange} className="sr-only" />
+              </label>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-[#e4e8df] bg-[#f4f7f1] p-4 text-xs leading-6 text-[#415346] space-y-2">
+            <p className="font-semibold text-[#1A3325]">Seller Registration Terms &amp; Conditions Summary</p>
+            <ul className="list-disc pl-4 space-y-1">
+              <li><strong>Fees:</strong> ₹300 one-time registration fee + ₹50/year annual renewal (valid Jan 1–Dec 31; renewal reminder sent 1 month prior).</li>
+              <li><strong>Commission &amp; Payout:</strong> 15% platform commission; payouts processed within 48 hours of delivery + ₹15/parcel packaging allowance.</li>
+              <li><strong>Packaging &amp; Claims:</strong> Dispatch within 5 days, attach mandatory care &amp; unboxing stickers and plant ID tag. 24-hour unboxing video policy applies for wrong/damaged claims.</li>
+              <li><strong>Data Security:</strong> Your Aadhaar details are encrypted at rest and accessible only to authorized platform administrators inside a secure verification screen.</li>
+            </ul>
+            <label className="flex items-start gap-2.5 pt-2 cursor-pointer text-[#1A3325]">
+              <input type="checkbox" required checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#1A3325]" />
+              <span>I have read and agree to the Seller Registration Terms &amp; Conditions and consent to secure Aadhaar KYC verification. <span className="text-[#a65f2b]">*</span></span>
+            </label>
+            <label className="flex items-start gap-2.5 cursor-pointer text-[#415346]">
+              <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#1A3325]" />
+              <span>I consent to receive seller updates, renewal reminders (1 month prior), and policy notices via Email and WhatsApp.</span>
+            </label>
+          </div>
+
+          {formError && <p className="mt-4 text-xs font-medium text-[#a14432]" role="alert">{formError}</p>}
+
+        <button type="submit" disabled={isSubmitting} className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1A3325] px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#294735] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A3325] disabled:opacity-60">
+          {isSubmitting ? 'Submitting Securely...' : 'Submit Grower Application'} <ArrowRight className="size-4" aria-hidden="true" />
         </button>
-        <p className="mt-3 text-center text-[11px] leading-5 text-[#778078]">Use the WhatsApp option on the next screen to contact our team. This preview does not transmit your details.</p>
       </form>
 
       <dialog ref={confirmationRef} onClose={() => setApplicationReceived(false)} aria-labelledby="application-success-heading" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.75rem] border border-[#e5e8df] bg-[#fbfaf6] p-0 text-[#1A3325] shadow-2xl backdrop:bg-[#0f291e]/65">

@@ -20,8 +20,8 @@ export default function ShippingPage() {
           {
             title: '1. Dispatch and delivery estimates',
             paragraphs: [
-              'Our published customer information says orders are generally dispatched within 24 hours. Standard nursery transit is estimated at 2–5 business days after dispatch, depending on your location. These are estimates, not guaranteed delivery dates.',
-              'The site also displays an express option for eligible local areas, with same-day or next-day delivery where available. Availability and any charge must be confirmed for your address before an actual order is accepted.',
+              'General dispatch time is 0–7 days from order confirmation. Standard nursery transit estimate is 5–10 days after dispatch, depending on your location. These are estimates, not guaranteed delivery dates.',
+              'Delivery charges are not refundable.',
             ],
           },
           {
@@ -35,7 +35,7 @@ export default function ShippingPage() {
             title: '3. Plant packaging and arrival',
             paragraphs: [
               'Plants are living items and can experience some temporary stress during transit. A small amount of leaf movement or drooping can happen. Unpack the plant promptly, remove protective wrapping, and follow the plant’s care card as it settles.',
-              'Claims apply strictly to plants that arrive damaged in transit or if the wrong plant is delivered. A continuous, unedited 360° unboxing video starting before opening the package seal or tape, showing the shipping label and package opening, is mandatory. Send the video and order ID to WhatsApp support within 7 days; eligible claims receive a free healthy replacement dispatched within 24–48 hours or a full refund.'
+              'Claims apply strictly to plants that arrive damaged in transit or if the wrong plant is delivered. A continuous, unedited 360° unboxing video starting before opening the package seal or tape, showing the shipping label and package opening, is mandatory. Send the video and order ID to WhatsApp support within 24 hours after delivery; refund or replacement will be decided by the nursery on availability of the same type plant, and eligible refunds cover the full plant price (delivery charges are not refundable).'
             ],
           },
           {

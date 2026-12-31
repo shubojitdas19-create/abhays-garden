@@ -5,7 +5,7 @@ import { Leaf, Truck } from 'lucide-react'
 
 const messages = [
   { icon: Truck, content: <>Safe, breathable eco-transit packaging on every plant · Rooted with love in Bengal</> },
-  { icon: Leaf, content: <>Wrong plant or transit damage? Claim within 7 days with an unedited 360° video from before opening</> },
+  { icon: Leaf, content: <>Wrong plant or transit damage? Claim within 24 hours after delivery with an unedited 360° video from before opening</> },
 ]
 
 export function AnnouncementBar() {

@@ -25,8 +25,8 @@ const benefits = [
     icon: PackageCheck,
   },
   {
-    title: 'No upfront listing fee',
-    description: 'Join without a setup charge. A modest commission applies only when you sell.',
+    title: 'Transparent Seller Registration',
+    description: '₹300 one-time registration + ₹50/year renewal (15% commission on orders, ₹15 packaging allowance).',
     icon: HandCoins,
   },
   {

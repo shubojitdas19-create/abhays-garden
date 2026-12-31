@@ -5,7 +5,7 @@ import { PolicyPage } from '@/components/store/policy-page'
 
 export const metadata: Metadata = {
   title: "Refund & Replacement Policy | Abhay's Roof Garden",
-  description: 'How to submit a 7-day wrong-plant or transit-damage claim with the mandatory continuous, unedited 360° unboxing video and replacement or refund remedy.'
+  description: 'How to submit a 24-hour wrong-plant or transit-damage claim with the mandatory continuous, unedited 360° unboxing video and replacement or plant-price refund remedy.'
 }
 
 export default function RefundPolicyPage() {
@@ -14,21 +14,21 @@ export default function RefundPolicyPage() {
       <SiteHeader />
       <PolicyPage
         title="Refund & Replacement Policy"
-        description="Eligibility, the required 360° unboxing video, and the steps for a 7-day wrong or transit-damage claim on a directly confirmed nursery order."
-        notice="The website checkout is a demo and does not take payment or create a live order. This policy applies to purchases that the nursery has separately confirmed directly with you."
+        description="Eligibility, the required 360° unboxing video, and the steps for a 24-hour wrong or transit-damage claim."
+        notice="Delivery charges are not refundable. Refund or replacement will be decided by the nursery on availability of the same type plant."
         sections={[
           {
-            title: '1. 7-Day Wrong or Damaged Plant Claim Window',
+            title: '1. 24-Hour Wrong or Damaged Plant Claim Window',
             paragraphs: [
-              'For a directly confirmed order, claims apply strictly to plants that arrive damaged in transit or if the wrong plant is delivered. Contact us within 7 days of delivery; routine settling, care concerns, change of mind, or other plant-health issues are not covered by this guarantee.',
-              'A continuous, unedited 360° unboxing video starting before opening the package seal or tape is strictly mandatory to claim a replacement or refund. Record the shipping label and package opening, then send the video and your order ID to WhatsApp support at +91 94764 33880 within 7 days of delivery. Keep the packaging until the claim is resolved.',
+              'Claims apply strictly to plants that arrive damaged in transit or if the wrong plant is delivered. Contact us within 24 hours after delivery; routine settling, care concerns, change of mind, or other plant-health issues are not covered by this policy.',
+              'A continuous, unedited 360° unboxing video starting before opening the package seal or tape is strictly mandatory to claim a replacement or refund. Record the shipping label and package opening, then send the video and your order ID within 24 hours after delivery. For wrong flower claims, keep the plant ID tag attached and submit a video showing the plant with the tag.',
             ],
           },
           {
             title: '2. Replacement and refund remedies',
             paragraphs: [
-              'For an eligible wrong-item or transit-damage claim with the required video and order ID received within 7 days, we dispatch a free healthy replacement within 24–48 hours or issue a full refund.',
-              'This claim remedy applies to directly confirmed nursery orders and does not limit rights that apply under consumer-protection law.'
+              'Refund or replacement will be decided by the nursery on availability of the same type plant. For eligible refund claims, you will receive a full refund of the plant price. Delivery charges are not refundable.',
+              'This claim remedy does not limit rights that apply under consumer-protection law.'
             ],
           },
           {
