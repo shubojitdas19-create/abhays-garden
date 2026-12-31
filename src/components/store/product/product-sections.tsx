@@ -62,11 +62,11 @@ export function PlantGuarantee() {
   const whatsappText = encodeURIComponent('Hi Abhay’s Roof Garden, I need help with a wrong-plant or transit-damage claim. I have my continuous, unedited 360° unboxing video and order ID.')
 
   return (
-    <section className="mt-5 flex flex-col gap-4 rounded-2xl border border-[#dfe8dc] bg-[#f1f5ee] p-4 sm:flex-row sm:items-center sm:p-5" aria-label="7-day wrong or damaged plant claim policy">
+    <section className="mt-5 flex flex-col gap-4 rounded-2xl border border-[#dfe8dc] bg-[#f1f5ee] p-4 sm:flex-row sm:items-center sm:p-5" aria-label="24-hour wrong or damaged plant claim policy">
       <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-[#527358]"><ShieldCheck className="size-6" aria-hidden="true" /></span>
       <div className="flex-1">
-        <h2 className="font-semibold text-[#1A3325]">7-day wrong or damaged plant claims</h2>
-        <p className="mt-1 text-sm leading-6 text-[#68786b]">Claims apply only to plants damaged in transit or the wrong plant delivered. A continuous, unedited 360° unboxing video starting before opening the seal or tape is mandatory; send it with your order ID within 7 days.</p>
+        <h2 className="font-semibold text-[#1A3325]">24-hour wrong or damaged plant claims</h2>
+        <p className="mt-1 text-sm leading-6 text-[#68786b]">Claims apply only to plants damaged in transit or the wrong plant delivered. A continuous, unedited 360° unboxing video starting before opening the seal or tape is mandatory; send it with your order ID within 24 hours after delivery. Keep the plant ID tag for wrong-flower claims.</p>
       </div>
       <div className="flex shrink-0 flex-col gap-2 sm:items-end">
         <Link href="/guarantee" className="min-h-10 content-center text-sm font-semibold text-[#1A3325] underline decoration-[#a65f2b]/50 underline-offset-4">Read the full guarantee</Link>

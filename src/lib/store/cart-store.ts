@@ -137,21 +137,29 @@ export const useCartStore = create<CartStore>()(
             : state.items.filter((item) => !itemMatches(item, productId, size, pot))
           return withItems(items)
         }),
-      clearCart: () => set({ ...withItems([]), couponCode: null }),
+      clearCart: () => set({ ...withItems([]), couponCode: null, couponDiscountType: null, couponDiscountValue: 0 }),
       toggleCart: () => set((state) => ({ isCartOpen: !state.isCartOpen })),
     }),
     {
       name: 'abhays-garden-cart',
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
-      partialize: (state) => ({ items: state.items, couponCode: state.couponCode, wishlist: state.wishlist }) as CartStore,
+      partialize: (state) => ({
+        items: state.items,
+        couponCode: state.couponCode,
+        couponDiscountType: state.couponDiscountType,
+        couponDiscountValue: state.couponDiscountValue,
+        wishlist: state.wishlist,
+      }) as CartStore,
       merge: (persistedState, currentState) => {
-        const persisted = persistedState as Partial<Pick<CartStore, 'items' | 'couponCode' | 'wishlist'>> | undefined
+        const persisted = persistedState as Partial<Pick<CartStore, 'items' | 'couponCode' | 'couponDiscountType' | 'couponDiscountValue' | 'wishlist'>> | undefined
         const items = Array.isArray(persisted?.items) ? persisted.items.filter(isCartItem) : []
         const wishlist = Array.isArray(persisted?.wishlist) ? persisted.wishlist.filter((id): id is string => typeof id === 'string') : []
-        const savedCode = persisted?.couponCode
-        const couponCode = items.length > 0 && (savedCode === 'ROOFTOP10' || savedCode === 'FIRSTPLANT') ? savedCode : null
-        return { ...currentState, ...withItems(items), couponCode, wishlist }
+        const savedCode = typeof persisted?.couponCode === 'string' && persisted.couponCode.trim() ? persisted.couponCode.trim().toUpperCase() : null
+        const couponCode = items.length > 0 && savedCode ? savedCode : null
+        const couponDiscountType = couponCode ? (persisted?.couponDiscountType ?? (couponCode === 'FIRSTPLANT' ? 'fixed' : 'percentage')) : null
+        const couponDiscountValue = couponCode ? (typeof persisted?.couponDiscountValue === 'number' ? persisted.couponDiscountValue : (couponCode === 'FIRSTPLANT' ? 100 : 10)) : 0
+        return { ...currentState, ...withItems(items), couponCode, couponDiscountType, couponDiscountValue, wishlist }
       },
     },
   ),
