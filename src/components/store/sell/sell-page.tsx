@@ -143,7 +143,6 @@ export function SellPage() {
               <p className="mt-4 font-serif text-xl font-semibold">Prefer to talk first?</p>
               <p className="mt-2 text-sm leading-6 text-white/75">Chat with our nursery team about the grower collective, fees, and onboarding before you apply.</p>
               <a href="https://wa.me/919476433880?text=Hello%2C%20I%27d%20like%20to%20learn%20about%20joining%20as%20a%20grower." target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#e5a849] px-4 text-sm font-semibold text-[#1A3325] transition-colors hover:bg-[#f0bd69] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:w-fit">Chat with our team <ArrowRight className="size-4" aria-hidden="true" /></a>
-              <p className="mt-3 border-t border-white/15 pt-3 text-[11px] leading-5 text-white/60">The online application is a preview and does not send or save your details yet.</p>
             </div>
           </div>
           <GrowerApplicationForm />

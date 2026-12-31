@@ -10,11 +10,11 @@ export function SiteFooter() {
     <footer className="w-full bg-[#0F291E] pb-6 pt-10 sm:pt-12 lg:pt-14 border-t border-white/10">
       <div className="mx-auto w-full max-w-[100rem] px-4 sm:px-6 lg:px-10 xl:px-14">
         
-        {/* Compact 3-Column Layout */}
+        {/* Balanced 4-Column Desktop Layout */}
         <div className="grid gap-8 border-b border-white/10 pb-8 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           
           {/* Brand Col */}
-          <div className="flex flex-col items-start gap-4 lg:col-span-4">
+          <div className="flex flex-col items-start gap-4 lg:col-span-3">
             <a href="/" className="flex shrink-0 items-center gap-2.5">
               <div className="relative flex size-10 shrink-0 overflow-hidden rounded-full border border-white/20 shadow-sm bg-white">
                 <Image 
@@ -37,10 +37,14 @@ export function SiteFooter() {
             <p className="text-xs leading-relaxed text-white/70 max-w-xs">
               Nursery-grown plants, hardened on our rooftop and delivered fresh to your door.
             </p>
+            <div className="text-[11px] text-white/60 space-y-0.5">
+              <p>Trade Reg. No.: <span className="font-mono text-white/80">9452</span></p>
+              <p>MSME / Udyam: <span className="font-mono text-white/80">UDYAM-WB-13-0183515</span></p>
+            </div>
           </div>
 
           {/* Address Col */}
-          <div className="flex flex-col gap-3 lg:col-span-4 lg:pl-4">
+          <div className="flex flex-col gap-3 lg:col-span-3">
             <h4 className="font-serif text-base font-medium text-white">Visit Us</h4>
             <div className="flex gap-3 text-white/70 text-xs sm:text-sm">
               <MapPin className="mt-0.5 size-4 shrink-0 text-[#E5A849]" />
@@ -54,7 +58,7 @@ export function SiteFooter() {
           </div>
 
           {/* Contact Col */}
-          <div className="flex flex-col gap-3 lg:col-span-4">
+          <div className="flex flex-col gap-3 lg:col-span-3">
             <h4 className="font-serif text-base font-medium text-white">Contact & Support</h4>
             <div className="flex gap-3 text-white/70 text-xs sm:text-sm">
               <Phone className="mt-0.5 size-4 shrink-0 text-[#E5A849]" />
@@ -68,9 +72,11 @@ export function SiteFooter() {
                 </a>
               </div>
             </div>
-            <div className="pt-4">
-              <FooterSitemap />
-            </div>
+          </div>
+
+          {/* Explore Col */}
+          <div className="lg:col-span-3">
+            <FooterSitemap />
           </div>
         </div>
 

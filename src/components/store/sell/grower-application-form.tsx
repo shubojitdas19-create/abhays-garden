@@ -201,8 +201,8 @@ export function GrowerApplicationForm() {
   }
 
   return (
-    <>
-      <div className="mb-5 rounded-[1.5rem] border border-[#dfe4dc] bg-[#f4f7f1] p-4 sm:p-6">
+    <div className="min-w-0 space-y-5">
+      <div className="rounded-[1.5rem] border border-[#dfe4dc] bg-[#f4f7f1] p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#365440]">
@@ -409,6 +409,6 @@ export function GrowerApplicationForm() {
           <button type="button" onClick={closeConfirmation} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#dfe4dc] bg-white px-5 text-sm font-semibold text-[#365440] transition-colors hover:bg-[#f4f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A3325]">Back to the page</button>
         </div>
       </dialog>
-    </>
+    </div>
   )
 }
