@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "abhays-garden",
+  "compatibility_date": "2026-12-30",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "abhays-garden"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_VANIJ_API_URL": "https://vanij.ninthwave.in",
+    "NEXT_PUBLIC_VANIJ_STORE_SLUG": "abhays-roof-garden",
+    "NEXT_PUBLIC_VANIJ_STORE_ID": "2721d18f-21b0-440c-86e2-deba28965d0d"
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  }
+}
