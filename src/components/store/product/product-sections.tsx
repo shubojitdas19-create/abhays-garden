@@ -24,7 +24,7 @@ export function NurseryTrustBox({ nursery }: { nursery: Product['nursery'] }) {
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#eeeee7] pt-3 text-xs text-[#68786b]">
         <span className="inline-flex items-center gap-1.5"><MapPin className="size-3.5 text-[#a65f2b]" aria-hidden="true" />{nursery.location}{nursery.distanceKm ? ` · ${nursery.distanceKm} km away` : ''}</span>
-        <span className="inline-flex items-center gap-1.5"><Star className="size-3.5 fill-[#d69a43] text-[#d69a43]" aria-hidden="true" />{nursery.reviewsCount.toLocaleString('en-IN')} happy orders</span>
+        <span className="inline-flex items-center gap-1.5"><Star className="size-3.5 fill-[#d69a43] text-[#d69a43]" aria-hidden="true" />Verified homegrown nursery</span>
       </div>
       <Link href={`/nurseries/${nursery.slug}`} className="mt-4 inline-flex min-h-10 w-full items-center justify-center rounded-full border border-[#1A3325]/20 text-sm font-semibold text-[#1A3325] transition-colors hover:border-[#1A3325] hover:bg-[#f6f6f0]">Visit nursery storefront</Link>
     </section>

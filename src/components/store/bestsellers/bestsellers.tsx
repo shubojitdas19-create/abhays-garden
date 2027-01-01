@@ -4,18 +4,20 @@ import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { ArrowUpRight } from 'lucide-react'
 import { ProductCard } from '@/components/store/product-card'   
-import { filters, formatINR, products, type Filter } from '@/components/store/products'
-import { getStorefrontProducts } from '@/lib/api/storefront'
+import { formatINR, products, type Product } from '@/components/store/products'
+import { getStorefrontCategories, getStorefrontProducts } from '@/lib/api/storefront'
 import { useInView } from '@/hooks/use-in-view'
 import Link from 'next/link'
 
 export function Bestsellers() {
-  const [items, setItems] = useState(products)
-  const [active, setActive] = useState<Filter>('all')
+  const [items, setItems] = useState<Product[]>(products)
+  const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([])
+  const [active, setActive] = useState<string>('all')
 
   useEffect(() => {
-    getStorefrontProducts().then((res) => {
-      if (res && res.length > 0) setItems(res)
+    Promise.all([getStorefrontProducts(), getStorefrontCategories()]).then(([prods, cats]) => {
+      if (prods && prods.length > 0) setItems(prods)
+      if (cats && cats.length > 0) setCategories(cats)
     })
   }, [])
   
@@ -25,20 +27,24 @@ export function Bestsellers() {
   const { ref: gridRef, isInView: gridInView } = useInView({ threshold: 0.1 })
   const { ref: bottomRef, isInView: bottomInView } = useInView()
   
-  const filtered = items.filter((p) => p.filters.includes(active))
+  const featuredItems = items.some((p) => p.isFeatured)
+    ? items.filter((p) => p.isFeatured)
+    : items
 
-  let displayList = [...filtered]
-  if (displayList.length > 0 && displayList.length < 8) {
-    const needed = 8 - displayList.length
-    for (let i = 0; i < needed; i++) {
-      displayList.push({ 
-        ...displayList[i % filtered.length], 
-        id: `${displayList[i % filtered.length].id}-pad-${i}` 
-      })
-    }
-  }
-  
-  displayList = displayList.slice(0, 8)
+  const filtered =
+    active === 'all'
+      ? featuredItems
+      : featuredItems.filter(
+          (p) =>
+            p.categorySlug === active ||
+            p.categoryName?.toLowerCase() === active.toLowerCase()
+        )
+
+  const displayList = filtered.slice(0, 8)
+  const tabs = [
+    { id: 'all', label: 'All Bestsellers' },
+    ...categories.map((c) => ({ id: c.slug, label: c.name })),
+  ]
 
   return (
     // Added overflow-hidden to prevent scrollbars during the slide animations
@@ -69,9 +75,12 @@ export function Bestsellers() {
         </div>
 
         <div className="no-scrollbar -mx-4 mt-5 overflow-x-auto px-4 sm:mx-0 sm:mt-6 sm:px-0">
-          <div role="tablist" aria-label="Filter bestsellers" className="flex w-max gap-2 pb-1">
-            {filters.map((f) => {
-              const count = products.filter((p) => p.filters.includes(f.id)).length
+          <div role="tablist" aria-label="Filter bestsellers by category" className="flex w-max gap-2 pb-1">
+            {tabs.map((f) => {
+              const count =
+                f.id === 'all'
+                  ? featuredItems.length
+                  : featuredItems.filter((p) => p.categorySlug === f.id).length
               const isActive = active === f.id
               return (
                 <button
@@ -104,7 +113,7 @@ export function Bestsellers() {
             ref={featureRef} 
             className={`w-full lg:w-[34%] xl:w-[28%] transition-all duration-1000 ease-out delay-100 ${featureInView ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-12'}`}
           >
-            <FeatureCard />
+            <FeatureCard featuredProduct={featuredItems[0] ?? items[0]} />
           </div>
           
           {/* Grid Animation Trigger (Staggered cascading fade up) */}
@@ -136,8 +145,8 @@ export function Bestsellers() {
         >
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="text-sm font-medium text-muted-foreground">
-              You've viewed <span className="font-bold text-foreground xl:hidden">{Math.min(displayList.length, 6)}</span>
-              <span className="hidden font-bold text-foreground xl:inline">{displayList.length}</span> of <span className="font-bold text-foreground">268</span> products
+              You&apos;ve viewed <span className="font-bold text-foreground xl:hidden">{Math.min(displayList.length, 6)}</span>
+              <span className="hidden font-bold text-foreground xl:inline">{displayList.length}</span> of <span className="font-bold text-foreground">{items.length}</span> products
             </p>
             <div className="h-1 w-40 overflow-hidden rounded-full bg-border/60 sm:w-56">
               {/* Progress bar line dynamically fills up when scrolled into view */}
@@ -157,9 +166,8 @@ export function Bestsellers() {
   )
 }
 
-function FeatureCard() {
-  const featuredProduct = products.find((product) => product.id === 'fiddle-leaf-fig') ?? products[0]
-  const featuredSize = featuredProduct.sizes?.find((size) => size.label === 'M') ?? featuredProduct.sizes?.[0] ?? { label: 'M', price: 899 }
+function FeatureCard({ featuredProduct }: { featuredProduct: Product }) {
+  const featuredSize = featuredProduct.sizes?.find((size) => size.label === 'M') ?? featuredProduct.sizes?.[0] ?? { label: 'M', price: 199 }
 
   return (
     <Link

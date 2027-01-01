@@ -21,9 +21,15 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   if (!product) return { title: 'Plant not found | Abhay’s Roof Garden' }
 
   return {
-    title: `${product.name} — ${product.botanical} | Abhay’s Roof Garden`,
-    description: `${product.description} Shop from ${product.nursery.name}. Wrong-plant or transit-damage claims require a continuous, unedited 360° unboxing video starting before opening the seal or tape, within 7 days.`,
+    title: `${product.name} | Abhay’s Roof Garden`,
+    description: `${product.description} Shop from ${product.nursery.name}. Wrong-plant or transit-damage claims require a continuous, unedited 360° unboxing video starting before opening the seal or tape, within 24 hours after delivery.`,
     openGraph: {
+      title: `${product.name} | Abhay’s Roof Garden`,
+      description: product.description,
+      images: [{ url: product.image, alt: product.name }],
+    },
+    twitter: {
+      card: 'summary_large_image',
       title: `${product.name} | Abhay’s Roof Garden`,
       description: product.description,
       images: [product.image],
@@ -39,9 +45,28 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const allProducts = await getStorefrontProducts()
   const relatedProducts = allProducts.filter((item) => item.id !== product.id && item.slug !== product.slug)
+  const basePrice = product.sizes?.[0]?.price ?? 0
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: product.gallery?.length ? product.gallery : [product.image],
+    description: product.description,
+    brand: { '@type': 'Brand', name: product.nursery.name },
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: 'INR',
+      price: basePrice,
+      availability: product.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+  }
 
   return (
     <CartProvider>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
       <SiteHeader />
       <ProductDetail product={product} relatedProducts={relatedProducts} />
     </CartProvider>

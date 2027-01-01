@@ -143,14 +143,14 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
 
           <section className="min-w-0 lg:pt-1">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#a65f2b]">
-              <Leaf className="size-4" aria-hidden="true" /> Plant no. {product.tag}
+              <Leaf className="size-4" aria-hidden="true" /> {product.categoryName || product.tag}
             </div>
             <h1 className="mt-3 font-serif text-4xl font-semibold leading-[1.04] tracking-tight text-[#1A3325] sm:text-5xl xl:text-6xl">{product.name}</h1>
             <p className="mt-2 font-serif text-lg italic text-[#748078] sm:text-xl">{product.botanical}</p>
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1A3325]"><Star className="size-4 fill-[#d69a43] text-[#d69a43]" aria-hidden="true" />{product.rating.toFixed(1)}</span>
-              <span className="text-sm text-[#778078]">{product.reviews.toLocaleString('en-IN')} plant parent reviews</span>
-              <a href="#reviews" className="text-sm font-semibold text-[#1A3325] underline decoration-[#a65f2b]/50 underline-offset-4">Read reviews</a>
+              {product.reviews > 0 && <span className="text-sm text-[#778078]">{product.reviews.toLocaleString('en-IN')} reviews</span>}
+              <a href="#reviews" className="text-sm font-semibold text-[#1A3325] underline decoration-[#a65f2b]/50 underline-offset-4">Read &amp; write reviews</a>
             </div>
             <p className="mt-5 max-w-2xl text-sm leading-7 text-[#58655b] sm:text-base">{product.description}</p>
 
@@ -162,7 +162,7 @@ export function ProductDetail({ product, relatedProducts }: ProductDetailProps) 
             </div>
 
             <fieldset className="mt-7">
-              <legend className="text-sm font-semibold text-[#1A3325]">Choose your plant size <span className="font-normal text-[#778078]">· {selectedSize.height} tall</span></legend>
+              <legend className="text-sm font-semibold text-[#1A3325]">Choose your plant size</legend>
               <div className="mt-3 grid grid-cols-3 gap-2.5">
                 {product.sizes.map((size) => {
                   const selected = selectedSize.label === size.label

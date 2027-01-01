@@ -198,7 +198,7 @@ function OrderSummary({ delivery, onDeliveryChange }: { delivery: DeliveryMethod
 
 export function CheckoutContent() {
   const router = useRouter()
-  const { items, subtotalPrice, discountAmount, clearCart } = useCart()
+  const { items, subtotalPrice, discountAmount, couponCode, clearCart } = useCart()
   const [isHydrated, setIsHydrated] = useState(false)
   const [step, setStep] = useState<1 | 2>(1)
   const [details, setDetails] = useState<CustomerDetails>(emptyDetails)
@@ -251,6 +251,19 @@ export function CheckoutContent() {
   function handleDetailsSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setStep(2)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function loadRazorpayScript(): Promise<boolean> {
+    if (typeof window === 'undefined') return false
+    if ((window as any).Razorpay) return true
+    return new Promise((resolve) => {
+      const script = document.createElement('script')
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+      script.onload = () => resolve(true)
+      script.onerror = () => resolve(false)
+      document.body.appendChild(script)
+    })
   }
 
   async function handlePlaceOrder(event: FormEvent<HTMLFormElement>) {
@@ -265,65 +278,101 @@ export function CheckoutContent() {
       estimatedDelivery.setDate(estimatedDelivery.getDate() + (delivery === 'express' ? 1 : 4))
       const totalAmount = Math.max(0, subtotalPrice - discountAmount) + deliveryPrices[delivery]
 
-      let backendOrderNumber = ''
-      try {
-        const res = await submitStorefrontCheckout({
-          customerName: details.fullName,
-          customerEmail: details.email,
-          customerPhone: details.phone,
-          shippingAddress: {
-            fullName: details.fullName,
-            address: details.address,
-            apartment: details.apartment,
-            city: details.city,
-            state: details.state,
-            postalCode: details.postalCode,
-            instructions: details.instructions,
-          },
-          totalAmount,
-          paymentMethod: payment === 'cod' ? 'COD' : 'ONLINE',
-          items: items.map((it) => ({
-            productId: it.productId,
-            name: `${it.productName} (${it.size}, ${it.pot})`,
-            price: it.price,
-            quantity: it.quantity,
-          })),
-        })
-        if (res && res.orderNumber) {
-          backendOrderNumber = res.orderNumber
-        }
-      } catch (backendErr) {
-        console.warn('Backend order submission warning, falling back to local order:', backendErr)
-      }
-
-      const orderId = backendOrderNumber || `ARG-${Date.now().toString().slice(-8)}`
-      const order: CustomerOrder = {
-        id: orderId,
-        date: now.toISOString(),
-        items: items.map((item) => ({ ...item })),
+      const res = await submitStorefrontCheckout({
+        customerName: details.fullName,
+        customerEmail: details.email,
+        customerPhone: details.phone,
+        shippingAddress: {
+          fullName: details.fullName,
+          address: details.address,
+          apartment: details.apartment,
+          city: details.city,
+          state: details.state,
+          postalCode: details.postalCode,
+          instructions: details.instructions,
+        },
         totalAmount,
-        deliveryAddress: { ...details },
-        status: 'Freshly picked by grower',
-        trackingStage: 1,
-        deliveryMethod: delivery,
-        paymentMethod: payment,
-        estimatedDelivery: estimatedDelivery.toISOString(),
+        paymentMethod: payment === 'cod' ? 'COD' : 'ONLINE',
+        items: items.map((it) => ({
+          productId: it.productId,
+          name: `${it.productName} (${it.size}, ${it.pot})`,
+          price: it.price,
+          quantity: it.quantity,
+        })),
+        ...(couponCode ? { promoCode: couponCode } : {}),
+        deliverySpeed: delivery,
+      } as any)
+
+      if (!res || res.error || res.success === false) {
+        setSubmitError(res?.error || 'Could not place your order. Please check your details and try again.')
+        setIsSubmitting(false)
+        return
       }
 
-      saveCustomerOrder(order)
+      const backendOrderNumber = res.orderNumber || ''
 
-      const savedAddresses = readSavedAddresses()
-      const defaultAddress = savedAddresses.find((address) => address.isDefault) ?? savedAddresses[0]
-      const nextAddress = {
-        ...details,
-        id: defaultAddress?.id ?? `address-${Date.now()}`,
-        label: defaultAddress?.label ?? 'Home',
-        isDefault: true,
+      const finalizeOrder = () => {
+        const orderId = backendOrderNumber || `ARG-${Date.now().toString().slice(-8)}`
+        const order: CustomerOrder = {
+          id: orderId,
+          date: now.toISOString(),
+          items: items.map((item) => ({ ...item })),
+          totalAmount,
+          deliveryAddress: { ...details },
+          status: 'Confirmed',
+          trackingStage: 1,
+          deliveryMethod: delivery,
+          paymentMethod: payment,
+          estimatedDelivery: estimatedDelivery.toISOString(),
+        }
+        saveCustomerOrder(order)
+        const savedAddresses = readSavedAddresses()
+        const defaultAddress = savedAddresses.find((address) => address.isDefault) ?? savedAddresses[0]
+        const nextAddress = {
+          ...details,
+          id: defaultAddress?.id ?? `address-${Date.now()}`,
+          label: defaultAddress?.label ?? 'Home',
+          isDefault: true,
+        }
+        saveSavedAddresses([nextAddress, ...savedAddresses.filter((address) => address.id !== nextAddress.id).map((address) => ({ ...address, isDefault: false }))])
+        clearCart()
+        router.push(`/order-success/${encodeURIComponent(orderId)}`)
       }
-      saveSavedAddresses([nextAddress, ...savedAddresses.filter((address) => address.id !== nextAddress.id).map((address) => ({ ...address, isDefault: false }))])
-      clearCart()
-      router.push(`/order-success/${encodeURIComponent(orderId)}`)
-    } catch (err) {
+
+      if (payment !== 'cod' && res.razorpayOrderId && res.razorpayKeyId) {
+        const loaded = await loadRazorpayScript()
+        if (!loaded) {
+          setSubmitError('Unable to load Razorpay payment window. Please check your connection or use Cash on Delivery.')
+          setIsSubmitting(false)
+          return
+        }
+        const rzp = new (window as any).Razorpay({
+          key: res.razorpayKeyId,
+          amount: Math.round(totalAmount * 100),
+          currency: 'INR',
+          name: "Abhay's Roof Garden",
+          description: `Order ${backendOrderNumber}`,
+          order_id: res.razorpayOrderId,
+          prefill: {
+            name: details.fullName,
+            email: details.email,
+            contact: details.phone,
+          },
+          theme: { color: '#1A3325' },
+          handler: () => finalizeOrder(),
+          modal: {
+            ondismiss: () => {
+              setSubmitError('Payment was cancelled. Your bag items are still saved—try again or choose Cash on Delivery.')
+              setIsSubmitting(false)
+            },
+          },
+        })
+        rzp.open()
+        return
+      }
+
+      finalizeOrder()
+    } catch {
       setSubmitError('We could not save this order. Please check your network and try again.')
       setIsSubmitting(false)
     }

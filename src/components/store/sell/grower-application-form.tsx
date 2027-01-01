@@ -374,17 +374,63 @@ export function GrowerApplicationForm() {
             </div>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-[#e4e8df] bg-[#f4f7f1] p-4 text-xs leading-6 text-[#415346] space-y-2">
-            <p className="font-semibold text-[#1A3325]">Seller Registration Terms &amp; Conditions Summary</p>
-            <ul className="list-disc pl-4 space-y-1">
-              <li><strong>Fees:</strong> ₹300 one-time registration fee + ₹50/year annual renewal (valid Jan 1–Dec 31; renewal reminder sent 1 month prior).</li>
-              <li><strong>Commission &amp; Payout:</strong> 15% platform commission; payouts processed within 48 hours of delivery + ₹15/parcel packaging allowance.</li>
-              <li><strong>Packaging &amp; Claims:</strong> Dispatch within 5 days, attach mandatory care &amp; unboxing stickers and plant ID tag. 24-hour unboxing video policy applies for wrong/damaged claims.</li>
-              <li><strong>Data Security:</strong> Your Aadhaar details are encrypted at rest and accessible only to authorized platform administrators inside a secure verification screen.</li>
-            </ul>
-            <label className="flex items-start gap-2.5 pt-2 cursor-pointer text-[#1A3325]">
+          <div className="mt-6 rounded-2xl border border-[#e4e8df] bg-[#f4f7f1] p-4 text-xs leading-6 text-[#415346] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-[#1A3325]">Seller Registration Terms &amp; Conditions</p>
+              <span className="text-[10px] font-medium uppercase tracking-wider text-[#68786b]">Scroll to read all clauses</span>
+            </div>
+            <div className="max-h-60 overflow-y-auto rounded-xl border border-[#dce3d6] bg-white p-3.5 text-[11.5px] leading-5 text-[#36493c] space-y-3">
+              <div>
+                <p className="font-bold text-[#1A3325]">1. REGISTRATION REQUIREMENTS</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Submission of Details:</strong> Sellers must provide all required information accurately and completely during the registration process.</li>
+                  <li><strong>One-Time Registration Fee:</strong> Sellers are required to pay a one-time registration fee of ₹300 at the time of registration.</li>
+                  <li><strong>Annual Renewal Fee:</strong> Seller IDs must be renewed annually by paying the applicable renewal fee to remain eligible to sell during the following year. The renewal fee for 2027–2028 is ₹50.</li>
+                  <li><strong>Validity of Seller ID:</strong> All Seller IDs will remain valid from 1 January to 31 December of each calendar year. Sellers must renew their IDs on or before 31 December to continue selling in the following year (1-month prior email reminder will be sent).</li>
+                </ol>
+              </div>
+              <div>
+                <p className="font-bold text-[#1A3325]">2. CATALOGUE LISTING – GUIDELINES</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Original Photographs:</strong> Sellers must upload original, clear photographs of the plants and flowers listed for sale.</li>
+                  <li><strong>Item Size:</strong> Sellers must state the accurate size and dimensions of each item to ensure the correct calculation of delivery charges.</li>
+                  <li><strong>Shipping Condition:</strong> Sellers must clearly specify in the product description the condition in which the plants will be shipped.</li>
+                  <li><strong>Final Selling Price:</strong> Sellers must clearly state the final selling price of each item.</li>
+                  <li><strong>Stock Availability:</strong> Sellers must clearly specify the available stock quantity and the relevant size details. Stock information must be kept up to date.</li>
+                  <li><strong>Approval:</strong> All product listings are subject to approval before being published in the catalogue.</li>
+                </ol>
+              </div>
+              <div>
+                <p className="font-bold text-[#1A3325]">3. PACKAGING &amp; DELIVERY – GUIDELINES</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Order Preparation:</strong> Sellers must prepare the parcel within 5 days of receiving the order.</li>
+                  <li><strong>Safe Packaging:</strong> Sellers must ensure that all items are packed safely and securely. A video of the packaging process must be recorded and retained for at least 1 month as evidence in the event of a dispute.</li>
+                  <li><strong>Parcel Measurements &amp; Weight:</strong> After completing the packaging, sellers must take photographs showing all parcel dimensions (Length × Breadth × Height), measure and record the parcel&apos;s weight using a weighing machine, and enter the correct dimensions and weight at the delivery point against the respective order.</li>
+                  <li><strong>Shipping Label:</strong> Sellers must attach the generated shipping label to the parcel.</li>
+                  <li><strong>Mandatory Stickers:</strong> Sellers must attach both stickers to every parcel: &ldquo;Live Plant – Handle with Care&rdquo; and &ldquo;Unboxing Video Mandatory&rdquo; (soft copies provided by email; sellers must print and keep them ready).</li>
+                  <li><strong>No Gifts or Thank-You Cards:</strong> Sellers are strictly instructed not to include any additional gifts or thank-you cards inside parcels.</li>
+                  <li><strong>Plant Identification Tag:</strong> Sellers must attach a plant identification tag to each plant so that customers can easily identify the correct plant.</li>
+                </ol>
+              </div>
+              <div>
+                <p className="font-bold text-[#1A3325]">4. PAYMENTS, COMMISSION &amp; PENALTIES – TERMS &amp; CONDITIONS</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Platform Commission:</strong> A 15% commission will be deducted from the total order value. The remaining payable amount will be transferred to the seller&apos;s registered bank account.</li>
+                  <li><strong>Payment Timeline:</strong> Payments will be processed within 48 hours after successful delivery of the parcel.</li>
+                  <li><strong>Packaging Allowance:</strong> Sellers will receive ₹15 per parcel as a packaging allowance to help cover safe packaging costs.</li>
+                  <li><strong>Product Pricing:</strong> Sellers must consider their packaging expenses and the 15% platform commission when determining the final selling price of their products.</li>
+                  <li><strong>Refund Policy for Incorrect or Damaged Products:</strong> If a customer reports receiving an incorrect product or a dead or damaged plant within 24 hours of delivery, supported by a valid unboxing video, the product value will be refunded to the customer in accordance with the platform&apos;s refund policy, and the seller will not receive payment for the particular plant or order concerned.</li>
+                  <li><strong>False or Misrepresented Products:</strong> If a seller supplies a false or misrepresented product and a customer raises a complaint supported by valid evidence, the amount paid for the disputed product will be refunded to the customer and the corresponding amount will be deducted from the seller&apos;s payable balance.</li>
+                </ol>
+              </div>
+              <div className="rounded-lg bg-[#f4f7f1] p-2.5 border border-[#dce3d6]">
+                <p className="font-bold text-[#1A3325]">IMPORTANT NOTE</p>
+                <p className="mt-1">All sellers are strictly required to read, understand, and comply with all the above-mentioned Terms &amp; Conditions. Failure to follow any of these rules, violation of platform policies, or failure to maintain the required standards may result in the suspension or permanent deactivation of the Seller ID at any time, without any prior notice. Your Aadhaar KYC details are encrypted at rest and accessible only to authorized platform administrators inside a secure verification screen.</p>
+              </div>
+            </div>
+            <label className="flex items-start gap-2.5 pt-1 cursor-pointer text-[#1A3325]">
               <input type="checkbox" required checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#1A3325]" />
-              <span>I have read and agree to the Seller Registration Terms &amp; Conditions and consent to secure Aadhaar KYC verification. <span className="text-[#a65f2b]">*</span></span>
+              <span>I have read, understood, and agree to abide by all Seller Registration Terms &amp; Conditions above and consent to secure Aadhaar KYC verification. <span className="text-[#a65f2b]">*</span></span>
             </label>
             <label className="flex items-start gap-2.5 cursor-pointer text-[#415346]">
               <input type="checkbox" checked={marketingConsent} onChange={(e) => setMarketingConsent(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[#1A3325]" />
@@ -402,9 +448,9 @@ export function GrowerApplicationForm() {
       <dialog ref={confirmationRef} onClose={() => setApplicationReceived(false)} aria-labelledby="application-success-heading" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.75rem] border border-[#e5e8df] bg-[#fbfaf6] p-0 text-[#1A3325] shadow-2xl backdrop:bg-[#0f291e]/65">
         <div className="p-6 text-center sm:p-8">
           <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#e8efe6] text-[#365440]"><CheckCircle2 className="size-7" aria-hidden="true" /></span>
-          <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a65f2b]">Application preview</p>
+          <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#a65f2b]">Application submitted</p>
           <h3 id="application-success-heading" className="mt-2 font-serif text-2xl font-semibold">Thank you{applicantName ? `, ${applicantName.split(' ')[0]}` : ''}.</h3>
-          <p className="mt-3 text-sm leading-6 text-[#68786b]">Your details haven&apos;t been sent from this preview. To apply, contact our nursery team on WhatsApp and share your information with them.</p>
+          <p className="mt-3 text-sm leading-6 text-[#68786b]">Your grower application and KYC details have been submitted securely. Our nursery team will review them and email your Seller ID &amp; portal login once approved.</p>
           <a href="https://wa.me/919476433880?text=Hello%2C%20I%27d%20like%20to%20apply%20to%20join%20as%20a%20grower." target="_blank" rel="noreferrer" className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#1A3325] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#294735] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A3325]">Continue on WhatsApp <Sprout className="size-4" aria-hidden="true" /></a>
           <button type="button" onClick={closeConfirmation} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#dfe4dc] bg-white px-5 text-sm font-semibold text-[#365440] transition-colors hover:bg-[#f4f6f1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A3325]">Back to the page</button>
         </div>

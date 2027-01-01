@@ -1,22 +1,66 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { useInView } from '@/hooks/use-in-view'
+import { getStorefrontCategories, getStorefrontProducts } from '@/lib/api/storefront'
+import type { Product } from '@/components/store/products'
 
-const categories = [
-  { name: 'Indoor Plants', count: 120, image: '/images/cat-indoor.png', alt: 'Snake plant in terracotta pot', href: '/shop?filter=air-purifier' },
-  { name: 'Outdoor Plants', count: 85, image: '/images/cat-outdoor1.png', alt: 'Lush outdoor foliage plants', href: '/shop?filter=flowering' },
-  { name: 'Flowering', count: 64, image: '/images/cat-flowering.png', alt: 'Pink bougainvillea in terracotta pot', href: '/shop?filter=flowering' },
-  { name: 'Succulents', count: 48, image: '/images/cat-succulents.png', alt: 'Succulents in small ceramic pots', href: '/shop?q=jade' },
-  { name: 'Herbs & Edibles', count: 36, image: '/images/cat-herbs.png', alt: 'Basil, tulsi and mint in terracotta pots', href: '/shop?filter=pet-friendly' },
-  { name: 'Climbers & Creepers', count: 24, image: '/images/cat-climbers1.png', alt: 'Money plant trailing from a hanging pot', href: '/shop?q=pothos' },
-  { name: 'Pots & Planters', count: 150, image: '/images/cat-pots1.png', alt: 'Various ceramic and terracotta pots', href: '/shop' },
-  { name: 'Gifting Sets', count: 18, image: '/images/cat-gifting1.png', alt: 'Plant wrapped in kraft paper with a ribbon', href: '/shop?filter=gifting' },
+type DisplayCategory = {
+  name: string
+  slug: string
+  count: number
+  image: string
+  alt: string
+  href: string
+}
+
+const DEFAULT_CATEGORY_IMAGES: Record<string, string> = {
+  adenium: '/images/cat-flowering.png',
+  bogenvalia: '/images/cat-outdoor1.png',
+  cactus: '/images/cat-succulents.png',
+  'dendrobium-orchids': '/images/cat-indoor.png',
+  'phaleonapsis-orchids': '/images/cat-gifting1.png',
+  'pots-media': '/images/cat-pots1.png',
+}
+
+const FALLBACK_CATEGORIES: DisplayCategory[] = [
+  { name: 'Adenium', slug: 'adenium', count: 0, image: '/images/cat-flowering.png', alt: 'Adenium flowering plants', href: '/shop?category=adenium' },
+  { name: 'Bogenvalia', slug: 'bogenvalia', count: 0, image: '/images/cat-outdoor1.png', alt: 'Bogenvalia outdoor plants', href: '/shop?category=bogenvalia' },
+  { name: 'Cactus', slug: 'cactus', count: 0, image: '/images/cat-succulents.png', alt: 'Flowering cactus collection', href: '/shop?category=cactus' },
+  { name: 'Dendrobium Orchids', slug: 'dendrobium-orchids', count: 0, image: '/images/cat-indoor.png', alt: 'Dendrobium orchids', href: '/shop?category=dendrobium-orchids' },
+  { name: 'Phaleonapsis Orchids', slug: 'phaleonapsis-orchids', count: 0, image: '/images/cat-gifting1.png', alt: 'Phaleonapsis orchids', href: '/shop?category=phaleonapsis-orchids' },
+  { name: 'Pots & Media', slug: 'pots-media', count: 0, image: '/images/cat-pots1.png', alt: 'Pots and growing media', href: '/shop?category=pots-media' },
 ]
 
 export function ShopCategories() {
+  const [categories, setCategories] = useState<DisplayCategory[]>(FALLBACK_CATEGORIES)
+
+  useEffect(() => {
+    Promise.all([getStorefrontCategories(), getStorefrontProducts()]).then(([cats, prods]) => {
+      if (cats && cats.length > 0) {
+        const mapped: DisplayCategory[] = cats.map((cat) => {
+          const matchingProducts = prods.filter(
+            (p: Product) =>
+              p.categorySlug === cat.slug ||
+              p.categoryName?.toLowerCase() === cat.name.toLowerCase()
+          )
+          const firstProductImg = matchingProducts[0]?.image
+          return {
+            name: cat.name,
+            slug: cat.slug,
+            count: matchingProducts.length,
+            image: firstProductImg || DEFAULT_CATEGORY_IMAGES[cat.slug] || '/images/cat-flowering.png',
+            alt: `${cat.name} plants at Abhay's Roof Garden`,
+            href: `/shop?category=${encodeURIComponent(cat.slug)}`,
+          }
+        })
+        setCategories(mapped)
+      }
+    })
+  }, [])
   // Initialize scroll animation hooks
   const { ref: headerRef, isInView: headerInView } = useInView()
   const { ref: gridRef, isInView: gridInView } = useInView({ threshold: 0.15 })

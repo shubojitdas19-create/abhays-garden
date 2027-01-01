@@ -14,9 +14,7 @@ export const VANIJ_STORE_ID =
   process.env.NEXT_PUBLIC_VANIJ_STORE_ID || '2721d18f-21b0-440c-86e2-deba28965d0d'
 
 const defaultPots = [
-  { id: 'nursery-pot', name: 'Standard Eco Nursery Pot', price: 0, image: '/images/pot-terracotta.jpg' },
-  { id: 'ceramic-white', name: 'Handcrafted White Ceramic Pot', price: 299, image: '/images/pot-white.jpg' },
-  { id: 'terracotta', name: 'Breathable Terracotta Planter', price: 199, image: '/images/pot-terracotta.jpg' },
+  { id: 'nursery-pot', name: 'Nursery Grow Bag / Pot', price: 0, image: '/images/pot-terracotta.jpg' },
 ]
 
 /**
@@ -38,18 +36,34 @@ export function transformDbProduct(raw: any): Product {
     : [raw.image || '/images/monstera.png']
   const primaryImage = gallery[0] || '/images/monstera.png'
 
+  // Resolve selling price vs compare-at (MRP) price
+  const rawBase = Number(raw.basePrice || 0)
+  const rawDiscount = raw.discountPrice != null ? Number(raw.discountPrice) : 0
+  const hasHigherCompare = rawDiscount > rawBase && rawBase > 0
+  const hasLowerSale = rawDiscount > 0 && rawDiscount < rawBase
+  const sellingBase = hasLowerSale ? rawDiscount : rawBase
+  const compareBase = hasHigherCompare ? rawDiscount : hasLowerSale ? rawBase : undefined
+
   // Derive sizes from variants
   let sizes = []
   if (Array.isArray(raw.variants) && raw.variants.length > 0) {
-    sizes = raw.variants.map((v: any) => ({
-      label: v.title as 'S' | 'M' | 'L',
-      price: Number(v.priceOverride || raw.basePrice || 0),
-      height: v.title === 'S' ? '20–30 cm' : v.title === 'M' ? '35–50 cm' : '60–80 cm',
-    }))
+    sizes = raw.variants.map((v: any) => {
+      const vPrice = Number(v.priceOverride || sellingBase || 0)
+      return {
+        label: v.title as 'S' | 'M' | 'L',
+        price: vPrice,
+        mrp: compareBase && compareBase > vPrice ? compareBase : undefined,
+        height: '',
+      }
+    })
   } else {
     sizes = [
-      { label: 'S' as const, price: Number(raw.basePrice || 0), height: '20–30 cm' },
-      { label: 'M' as const, price: Number(raw.basePrice || 0), height: '35–50 cm' },
+      {
+        label: 'M' as const,
+        price: sellingBase,
+        mrp: compareBase && compareBase > sellingBase ? compareBase : undefined,
+        height: '',
+      },
     ]
   }
 
@@ -78,9 +92,9 @@ export function transformDbProduct(raw: any): Product {
   return {
     id: raw.id,
     slug: raw.slug,
-    tag: specs.tag || String(raw.id || '').slice(0, 3).toUpperCase() || '001',
+    tag: specs.tag || raw.category?.name || 'LIVE PLANT',
     name: raw.name,
-    botanical: specs.botanical || raw.name,
+    botanical: specs.botanical || raw.category?.name || raw.name,
     description: raw.description || '',
     careSummary: specs.careSummary || {
       light: 'Bright indirect',
@@ -92,8 +106,11 @@ export function transformDbProduct(raw: any): Product {
     image: primaryImage,
     gallery,
     rating: Number(specs.rating || 4.9),
-    reviews: Number(specs.reviewsCount || 120),
-    badge: specs.badge || undefined,
+    reviews: Number(specs.reviewsCount || 0),
+    badge: specs.badge || (raw.isFeatured ? 'Best Seller' : undefined),
+    isFeatured: Boolean(raw.isFeatured),
+    categoryName: raw.category?.name || undefined,
+    categorySlug: raw.category?.slug || undefined,
     sizes,
     pots: defaultPots,
     filters: Array.isArray(specs.filters) ? specs.filters : (['all'] as ProductFilter[]),
@@ -113,12 +130,13 @@ export async function getStorefrontProducts(params?: {
   try {
     const url = new URL(`${VANIJ_API_BASE}/api/storefront/products`)
     url.searchParams.set('storeId', VANIJ_STORE_ID)
+    url.searchParams.set('limit', '100')
     if (params?.category) url.searchParams.set('category', params.category)
     if (params?.seller) url.searchParams.set('seller', params.seller)
     if (params?.q) url.searchParams.set('q', params.q)
 
     const res = await fetch(url.toString(), {
-      next: { revalidate: 60 },
+      next: { revalidate: 30 },
     })
 
     if (!res.ok) throw new Error(`Status ${res.status}`)
@@ -144,7 +162,7 @@ export async function getStorefrontProductBySlug(slug: string): Promise<Product 
     url.searchParams.set('slug', slug)
 
     const res = await fetch(url.toString(), {
-      next: { revalidate: 60 },
+      next: { revalidate: 30 },
     })
 
     if (!res.ok) throw new Error(`Status ${res.status}`)
@@ -499,5 +517,33 @@ export async function getStorefrontJournalArticles() {
     return []
   }
 }
+
+export async function getStorefrontCategories(): Promise<Array<{ id: string; name: string; slug: string }>> {
+  try {
+    const res = await fetch(`${VANIJ_API_BASE}/api/storefront/filters?storeId=${VANIJ_STORE_ID}`, {
+      next: { revalidate: 30 },
+    })
+    if (!res.ok) return []
+    const json = await res.json()
+    return json.success && Array.isArray(json.categories) ? json.categories : []
+  } catch {
+    return []
+  }
+}
+
+export async function getStorefrontCustomerOrders(params: { email?: string; phone?: string }) {
+  try {
+    const url = new URL(`${VANIJ_API_BASE}/api/storefront/${VANIJ_STORE_SLUG}/orders`)
+    if (params.email) url.searchParams.set('email', params.email)
+    if (params.phone) url.searchParams.set('phone', params.phone)
+    const res = await fetch(url.toString(), { cache: 'no-store' })
+    if (!res.ok) return []
+    const json = await res.json()
+    return json.success && Array.isArray(json.orders) ? json.orders : []
+  } catch {
+    return []
+  }
+}
+
 
 

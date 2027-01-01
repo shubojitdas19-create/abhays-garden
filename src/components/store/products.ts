@@ -44,6 +44,9 @@ export type Product = {
   rating: number
   reviews: number
   badge?: string
+  isFeatured?: boolean
+  categoryName?: string
+  categorySlug?: string
   sizes: { label: 'S' | 'M' | 'L'; price: number; mrp?: number; height: string }[]
   pots: { id: string; name: string; price: number; image: string }[]
   filters: ProductFilter[]
