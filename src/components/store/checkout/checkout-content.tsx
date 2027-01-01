@@ -9,6 +9,7 @@ import { useCart } from '@/components/store/cart-context'
 import { useCartStore } from '@/lib/store/cart-store'
 import { readSavedAddresses, saveCustomerOrder, saveSavedAddresses, type CustomerOrder, type ShippingAddress } from '@/lib/store/customer-data'
 import { submitStorefrontCheckout, getStorefrontSettings, type StorefrontSettings } from '@/lib/api/storefront'
+import { calculateDeliveryCharge } from '@/lib/store/delivery-rates'
 
 type DeliveryMethod = 'standard' | 'express'
 type PaymentMethod = 'cod' | 'upi' | 'card'
@@ -21,7 +22,6 @@ const indianStates = [
   'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram', 'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu', 'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Andaman and Nicobar Islands', 'Chandigarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Jammu and Kashmir', 'Ladakh', 'Lakshadweep', 'Puducherry',
 ]
 const formatPrice = (value: number) => `₹${value.toLocaleString('en-IN')}`
-const deliveryPrices: Record<DeliveryMethod, number> = { standard: 99, express: 149 }
 
 const fieldClassName = 'mt-1.5 h-12 w-full rounded-xl border border-[#dfe4dc] bg-[#fbfaf6] px-3.5 text-sm text-[#1A3325] outline-none transition placeholder:text-[#9aa49a] focus:border-[#527358] focus:ring-2 focus:ring-[#527358]/15'
 const labelClassName = 'block text-xs font-semibold text-[#526455]'
@@ -73,10 +73,12 @@ function Field({ label, id, type = 'text', value, onChange, placeholder, require
   return <label className={labelClassName} htmlFor={id}>{label}{required && <span className="ml-1 text-[#a65f2b]" aria-hidden="true">*</span>}{children ?? <input className={fieldClassName} id={id} name={id} type={type} value={value} onChange={onChange} placeholder={placeholder} required={required} autoComplete={autoComplete} inputMode={inputMode} pattern={pattern} maxLength={maxLength} />}</label>
 }
 
-function DetailsStep({ details, setDetails, onContinue }: {
+function DetailsStep({ details, setDetails, onContinue, pinMismatch, isWB }: {
   details: CustomerDetails
   setDetails: (next: CustomerDetails) => void
   onContinue: (event: FormEvent<HTMLFormElement>) => void
+  pinMismatch: boolean
+  isWB: boolean
 }) {
   function handleFieldChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const { name, value } = event.currentTarget
@@ -102,6 +104,11 @@ function DetailsStep({ details, setDetails, onContinue }: {
           <Field label="City" id="city" value={details.city} onChange={handleFieldChange} placeholder="City or town" autoComplete="address-level2" required />
           <label className={labelClassName} htmlFor="state">State<span className="ml-1 text-[#a65f2b]" aria-hidden="true">*</span><select className={fieldClassName} id="state" name="state" value={details.state} onChange={handleFieldChange} autoComplete="address-level1" required>{indianStates.map((state) => <option key={state} value={state}>{state}</option>)}</select></label>
           <Field label="PIN code" id="postalCode" value={details.postalCode} onChange={handleFieldChange} placeholder="6-digit PIN" autoComplete="postal-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required />
+          {pinMismatch && (
+            <p className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              PIN code <strong>{details.postalCode}</strong> is {isWB ? 'within West Bengal' : 'outside West Bengal'}. Delivery charge is automatically verified by your PIN code.
+            </p>
+          )}
           <label className={`${labelClassName} sm:col-span-2`} htmlFor="instructions">Delivery instructions <span className="font-normal text-[#889288]">(optional)</span><textarea className="mt-1.5 min-h-24 w-full resize-y rounded-xl border border-[#dfe4dc] bg-[#fbfaf6] px-3.5 py-3 text-sm font-normal text-[#1A3325] outline-none transition placeholder:text-[#9aa49a] focus:border-[#527358] focus:ring-2 focus:ring-[#527358]/15" id="instructions" name="instructions" value={details.instructions} onChange={handleFieldChange} placeholder="Leave with security, ring the bell, nearby landmark…" autoComplete="off" /></label>
         </div>
       </section>
@@ -124,9 +131,8 @@ function ChoiceCard({ checked, onChange, name, value, title, description, price,
   return <label htmlFor={id} className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-colors focus-within:ring-2 focus-within:ring-[#527358]/40 sm:p-4 ${checked ? 'border-[#527358] bg-[#f1f5ed] ring-1 ring-[#527358]' : 'border-[#e3e6df] bg-white hover:border-[#aebcae]'}`}><input id={id} className="sr-only" type="radio" name={name} value={value} checked={checked} onChange={onChange} /><span aria-hidden="true" className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border ${checked ? 'border-[#315a38]' : 'border-[#c9d0c8]'}`}>{checked && <span className="size-2.5 rounded-full bg-[#315a38]" />}</span><Icon className="mt-0.5 size-4 shrink-0 text-[#527358]" aria-hidden="true" /><span className="min-w-0 flex-1"><span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5"><span className="text-sm font-semibold text-[#1A3325]">{title}</span><span className="text-xs font-bold text-[#315a38]">{price}</span></span><span className="mt-1 block text-xs leading-5 text-[#778078]">{description}</span></span></label>
 }
 
-function DeliveryPaymentStep({ delivery, setDelivery, payment, setPayment, onBack, isSubmitting, total, onSubmit, settings }: {
-  delivery: DeliveryMethod
-  setDelivery: (value: DeliveryMethod) => void
+function DeliveryPaymentStep({ deliveryInfo, payment, setPayment, onBack, isSubmitting, total, onSubmit, settings }: {
+  deliveryInfo: ReturnType<typeof calculateDeliveryCharge>
   payment: PaymentMethod
   setPayment: (value: PaymentMethod) => void
   onBack: () => void
@@ -141,8 +147,21 @@ function DeliveryPaymentStep({ delivery, setDelivery, payment, setPayment, onBac
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <section className="rounded-3xl border border-[#e5e8df] bg-white p-4 sm:p-6" aria-labelledby="delivery-method-heading">
-        <div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#edf1e9] text-[#315a38]"><Truck className="size-4" aria-hidden="true" /></span><div><h2 id="delivery-method-heading" className="font-serif text-xl font-semibold text-[#1A3325]">Choose delivery</h2><p className="mt-1 text-xs leading-5 text-[#778078]">Every plant travels in breathable, nursery-safe packaging.</p></div></div>
-        <fieldset className="mt-5 flex flex-col gap-3"><legend className="sr-only">Delivery method</legend><ChoiceCard name="delivery" value="standard" checked={delivery === 'standard'} onChange={() => setDelivery('standard')} title="Standard Nursery Transit" description="Carefully packed · 2–5 business days" price="₹99" icon={PackageCheck} /><ChoiceCard name="delivery" value="express" checked={delivery === 'express'} onChange={() => setDelivery('express')} title="Express Local Courier" description="Same day / next day in eligible areas" price="₹149" icon={Truck} /></fieldset>
+        <div className="flex items-start gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#edf1e9] text-[#315a38]"><Truck className="size-4" aria-hidden="true" /></span><div><h2 id="delivery-method-heading" className="font-serif text-xl font-semibold text-[#1A3325]">Delivery charges</h2><p className="mt-1 text-xs leading-5 text-[#778078]">Calculated by plant size, quantity, and your delivery PIN code (0–7 days dispatch · 5–10 days transit).</p></div></div>
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-[#527358] bg-[#f1f5ed] p-4">
+          <div className="flex items-start gap-3">
+            <PackageCheck className="mt-0.5 size-4 shrink-0 text-[#527358]" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-[#1A3325]">
+                {deliveryInfo.isWB ? 'West Bengal Delivery' : 'Outside West Bengal Delivery'}
+              </p>
+              <p className="mt-0.5 text-xs text-[#68786b]">
+                {deliveryInfo.totalPlants} {deliveryInfo.totalPlants === 1 ? 'plant' : 'plants'} · Max size {deliveryInfo.highestSize}
+              </p>
+            </div>
+          </div>
+          <span className="text-sm font-bold text-[#315a38]">{formatPrice(deliveryInfo.fee)}</span>
+        </div>
       </section>
 
       <section className="rounded-3xl border border-[#e5e8df] bg-white p-4 sm:p-6" aria-labelledby="payment-method-heading">
@@ -170,9 +189,9 @@ function DeliveryPaymentStep({ delivery, setDelivery, payment, setPayment, onBac
   )
 }
 
-function OrderSummary({ delivery, onDeliveryChange }: { delivery: DeliveryMethod; onDeliveryChange: (value: DeliveryMethod) => void }) {
+function OrderSummary({ deliveryInfo }: { deliveryInfo: ReturnType<typeof calculateDeliveryCharge> }) {
   const { items, subtotalPrice, discountAmount, couponCode } = useCart()
-  const deliveryPrice = deliveryPrices[delivery]
+  const deliveryPrice = deliveryInfo.fee
   const total = Math.max(0, subtotalPrice - discountAmount) + deliveryPrice
   const groups = items.reduce<Record<string, typeof items>>((result, item) => {
     ;(result[item.nurseryName] ??= []).push(item)
@@ -186,8 +205,7 @@ function OrderSummary({ delivery, onDeliveryChange }: { delivery: DeliveryMethod
         <div className="mt-4 flex flex-col gap-4">
           {Object.entries(groups).map(([nursery, nurseryItems]) => <section key={nursery} aria-label={`From ${nursery}`}><p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#899389]">From {nursery}</p><ul className="flex flex-col gap-3">{nurseryItems.map((item) => <li key={`${item.productId}-${item.size}-${item.pot}`} className="flex gap-3"><span className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-[#edf1e9]"><Image src={item.image} alt={item.productName} fill sizes="56px" className="object-cover" /></span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[#1A3325]">{item.productName}</span><span className="mt-1 block truncate text-xs text-[#778078]">Size {item.size} · {item.pot} · Qty {item.quantity}</span></span><span className="shrink-0 text-sm font-semibold text-[#1A3325]">{formatPrice(item.price * item.quantity)}</span></li>)}</ul></section>)}
         </div>
-        <div className="mt-5 border-t border-[#eceee8] pt-4"><fieldset><legend className="mb-2 text-xs font-semibold text-[#526455]">Delivery option</legend><div className="flex flex-col gap-2"><label className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${delivery === 'standard' ? 'border-[#527358] bg-[#f1f5ed]' : 'border-[#e5e8df]'}`}><span className="flex items-center gap-2"><input type="radio" name="summary-delivery" checked={delivery === 'standard'} onChange={() => onDeliveryChange('standard')} /><span className="font-medium text-[#1A3325]">Standard transit</span></span><span className="font-semibold text-[#315a38]">₹99</span></label><label className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs ${delivery === 'express' ? 'border-[#527358] bg-[#f1f5ed]' : 'border-[#e5e8df]'}`}><span className="flex items-center gap-2"><input type="radio" name="summary-delivery" checked={delivery === 'express'} onChange={() => onDeliveryChange('express')} /><span className="font-medium text-[#1A3325]">Express courier</span></span><span className="font-semibold text-[#1A3325]">₹149</span></label></div></fieldset></div>
-        <dl className="mt-5 flex flex-col gap-3 border-t border-[#eceee8] pt-4 text-sm"><div className="flex justify-between gap-3 text-[#68786b]"><dt>Subtotal</dt><dd className="font-medium text-[#1A3325]">{formatPrice(subtotalPrice)}</dd></div>{discountAmount > 0 && <div className="flex justify-between gap-3 text-[#315a38]"><dt>Discount <span className="text-xs">({couponCode})</span></dt><dd className="font-semibold">−{formatPrice(discountAmount)}</dd></div>}<div className="flex justify-between gap-3 text-[#68786b]"><dt>Eco-transit packaging</dt><dd className="font-semibold text-[#527358]">Free</dd></div><div className="flex justify-between gap-3 text-[#68786b]"><dt>Delivery</dt><dd className="font-medium text-[#1A3325]">{formatPrice(deliveryPrice)}</dd></div></dl>
+        <dl className="mt-5 flex flex-col gap-3 border-t border-[#eceee8] pt-4 text-sm"><div className="flex justify-between gap-3 text-[#68786b]"><dt>Subtotal</dt><dd className="font-medium text-[#1A3325]">{formatPrice(subtotalPrice)}</dd></div>{discountAmount > 0 && <div className="flex justify-between gap-3 text-[#315a38]"><dt>Discount <span className="text-xs">({couponCode})</span></dt><dd className="font-semibold">−{formatPrice(discountAmount)}</dd></div>}<div className="flex justify-between gap-3 text-[#68786b]"><dt>Eco-transit packaging</dt><dd className="font-semibold text-[#527358]">Free</dd></div><div className="flex justify-between gap-3 text-[#68786b]"><dt>Delivery ({deliveryInfo.isWB ? 'West Bengal' : 'Outside WB'})</dt><dd className="font-medium text-[#1A3325]">{formatPrice(deliveryPrice)}</dd></div></dl>
         <div className="mt-4 flex items-end justify-between gap-3 border-t border-[#eceee8] pt-4"><span className="text-sm font-bold text-[#1A3325]">Total <span className="font-normal text-[#778078]">(taxes included)</span></span><span className="text-xl font-bold text-[#1A3325]">{formatPrice(total)}</span></div>
         <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#edf1e9] px-3 py-2.5 text-xs font-semibold text-[#315a38]"><ShieldCheck className="size-4 shrink-0" aria-hidden="true" /><span>Wrong plant or transit damage only · continuous, unedited 360° video from before the seal/tape is opened; send with order ID within 24 hours after delivery</span></div>
         <p className="mt-2 flex items-center gap-2 px-1 text-xs leading-5 text-[#778078]"><Leaf className="size-3.5 shrink-0 text-[#527358]" aria-hidden="true" /> Eco-friendly biodegradable packaging</p>
@@ -202,11 +220,11 @@ export function CheckoutContent() {
   const [isHydrated, setIsHydrated] = useState(false)
   const [step, setStep] = useState<1 | 2>(1)
   const [details, setDetails] = useState<CustomerDetails>(emptyDetails)
-  const [delivery, setDelivery] = useState<DeliveryMethod>('standard')
   const [payment, setPayment] = useState<PaymentMethod>('cod')
   const [settings, setSettings] = useState<StorefrontSettings | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState('')
+  const deliveryInfo = calculateDeliveryCharge(items, details.state, details.postalCode)
 
   useEffect(() => {
     getStorefrontSettings().then((storeSettings) => {
@@ -275,8 +293,12 @@ export function CheckoutContent() {
     try {
       const now = new Date()
       const estimatedDelivery = new Date(now)
-      estimatedDelivery.setDate(estimatedDelivery.getDate() + (delivery === 'express' ? 1 : 4))
-      const totalAmount = Math.max(0, subtotalPrice - discountAmount) + deliveryPrices[delivery]
+      estimatedDelivery.setDate(estimatedDelivery.getDate() + 7)
+      const totalAmount = Math.max(0, subtotalPrice - discountAmount) + deliveryInfo.fee
+      const deliveryTag = `[Delivery Fee: ₹${deliveryInfo.fee} | ${deliveryInfo.isWB ? 'West Bengal' : 'Outside WB'} | ${deliveryInfo.totalPlants} plant(s), max size ${deliveryInfo.highestSize}]`
+      const combinedInstructions = details.instructions
+        ? `${deliveryTag} ${details.instructions}`
+        : deliveryTag
 
       const res = await submitStorefrontCheckout({
         customerName: details.fullName,
@@ -289,7 +311,7 @@ export function CheckoutContent() {
           city: details.city,
           state: details.state,
           postalCode: details.postalCode,
-          instructions: details.instructions,
+          instructions: combinedInstructions,
         },
         totalAmount,
         paymentMethod: payment === 'cod' ? 'COD' : 'ONLINE',
@@ -300,7 +322,7 @@ export function CheckoutContent() {
           quantity: it.quantity,
         })),
         ...(couponCode ? { promoCode: couponCode } : {}),
-        deliverySpeed: delivery,
+        deliverySpeed: 'standard',
       } as any)
 
       if (!res || res.error || res.success === false) {
@@ -321,7 +343,7 @@ export function CheckoutContent() {
           deliveryAddress: { ...details },
           status: 'Confirmed',
           trackingStage: 1,
-          deliveryMethod: delivery,
+          deliveryMethod: 'standard',
           paymentMethod: payment,
           estimatedDelivery: estimatedDelivery.toISOString(),
         }
@@ -393,23 +415,28 @@ export function CheckoutContent() {
             <div className="order-1 min-w-0 lg:order-1">
               {submitError && <p className="mb-4 rounded-2xl border border-[#e7d9c9] bg-[#fffaf3] px-4 py-3 text-sm leading-5 text-[#705843]" role="alert">{submitError}</p>}
               {step === 1 ? (
-                <DetailsStep details={details} setDetails={setDetails} onContinue={handleDetailsSubmit} />
+                <DetailsStep
+                  details={details}
+                  setDetails={setDetails}
+                  onContinue={handleDetailsSubmit}
+                  pinMismatch={deliveryInfo.mismatch}
+                  isWB={deliveryInfo.isWB}
+                />
               ) : (
                 <DeliveryPaymentStep
-                  delivery={delivery}
-                  setDelivery={setDelivery}
+                  deliveryInfo={deliveryInfo}
                   payment={payment}
                   setPayment={setPayment}
                   onBack={() => setStep(1)}
                   isSubmitting={isSubmitting}
-                  total={Math.max(0, subtotalPrice - discountAmount) + deliveryPrices[delivery]}
+                  total={Math.max(0, subtotalPrice - discountAmount) + deliveryInfo.fee}
                   onSubmit={handlePlaceOrder}
                   settings={settings}
                 />
               )}
               <p className="mt-4 flex items-center justify-center gap-2 text-[11px] text-[#778078]"><LockKeyhole className="size-3.5" aria-hidden="true" /> Your details are protected with secure checkout.</p>
             </div>
-            <OrderSummary delivery={delivery} onDeliveryChange={setDelivery} />
+            <OrderSummary deliveryInfo={deliveryInfo} />
           </div>
         </div>
       </main>

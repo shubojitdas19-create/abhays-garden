@@ -47,7 +47,7 @@ export type Product = {
   isFeatured?: boolean
   categoryName?: string
   categorySlug?: string
-  sizes: { label: 'S' | 'M' | 'L'; price: number; mrp?: number; height: string }[]
+  sizes: { label: 'S' | 'M' | 'L' | 'XL' | 'XXL'; price: number; mrp?: number; height: string }[]
   pots: { id: string; name: string; price: number; image: string }[]
   filters: ProductFilter[]
   nursery: Nursery

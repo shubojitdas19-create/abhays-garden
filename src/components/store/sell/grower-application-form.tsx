@@ -29,6 +29,7 @@ export function GrowerApplicationForm() {
   const [aadhaarDocDataUrl, setAadhaarDocDataUrl] = useState('')
   const [aadhaarDocName, setAadhaarDocName] = useState('')
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [showTermsModal, setShowTermsModal] = useState(false)
   const [marketingConsent, setMarketingConsent] = useState(false)
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -375,9 +376,15 @@ export function GrowerApplicationForm() {
           </div>
 
           <div className="mt-6 rounded-2xl border border-[#e4e8df] bg-[#f4f7f1] p-4 text-xs leading-6 text-[#415346] space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold text-[#1A3325]">Seller Registration Terms &amp; Conditions</p>
-              <span className="text-[10px] font-medium uppercase tracking-wider text-[#68786b]">Scroll to read all clauses</span>
+              <button
+                type="button"
+                onClick={() => setShowTermsModal(true)}
+                className="rounded-full border border-[#bfcbbd] bg-white px-3 py-1 text-[11px] font-semibold text-[#1A3325] hover:bg-[#edf1e9]"
+              >
+                Read Full T&amp;C in Popup
+              </button>
             </div>
             <div className="max-h-60 overflow-y-auto rounded-xl border border-[#dce3d6] bg-white p-3.5 text-[11.5px] leading-5 text-[#36493c] space-y-3">
               <div>
@@ -444,6 +451,81 @@ export function GrowerApplicationForm() {
           {isSubmitting ? 'Submitting Securely...' : 'Submit Grower Application'} <ArrowRight className="size-4" aria-hidden="true" />
         </button>
       </form>
+
+      {showTermsModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-2xl max-h-[85vh] flex flex-col rounded-2xl border border-[#e5e8df] bg-[#fbfaf6] shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#e5e8df] bg-white px-5 py-4">
+              <h3 className="font-serif text-lg font-semibold text-[#1A3325]">Seller Registration Terms &amp; Conditions</h3>
+              <button
+                type="button"
+                onClick={() => setShowTermsModal(false)}
+                className="rounded-full border border-[#dfe4dc] px-3 py-1 text-xs font-semibold text-[#365440] hover:bg-[#f4f6f1]"
+              >
+                Close
+              </button>
+            </div>
+            <div className="overflow-y-auto p-5 text-xs leading-6 text-[#36493c] space-y-4">
+              <div>
+                <p className="font-bold text-[#1A3325]">1. REGISTRATION REQUIREMENTS</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Submission of Details:</strong> Sellers must provide all required information accurately and completely during the registration process.</li>
+                  <li><strong>One-Time Registration Fee:</strong> Sellers are required to pay a one-time registration fee of ₹300 at the time of registration.</li>
+                  <li><strong>Annual Renewal Fee:</strong> Seller IDs must be renewed annually by paying the applicable renewal fee to remain eligible to sell during the following year. The renewal fee for 2027–2028 is ₹50.</li>
+                  <li><strong>Validity of Seller ID:</strong> All Seller IDs will remain valid from 1 January to 31 December of each calendar year. Sellers must renew their IDs on or before 31 December to continue selling in the following year.</li>
+                </ol>
+              </div>
+              <div>
+                <p className="font-bold text-[#1A3325]">2. CATALOGUE LISTING – GUIDELINES</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Original Photographs:</strong> Sellers must upload original, clear photographs of the plants and flowers listed for sale.</li>
+                  <li><strong>Item Size:</strong> Sellers must state the accurate size and dimensions of each item to ensure the correct calculation of delivery charges.</li>
+                  <li><strong>Shipping Condition:</strong> Sellers must clearly specify in the product description the condition in which the plants will be shipped.</li>
+                  <li><strong>Final Selling Price:</strong> Sellers must clearly state the final selling price of each item.</li>
+                  <li><strong>Stock Availability:</strong> Sellers must clearly specify the available stock quantity and the relevant size details. Stock information must be kept up to date.</li>
+                  <li><strong>Approval:</strong> All product listings are subject to approval before being published in the catalogue.</li>
+                </ol>
+              </div>
+              <div>
+                <p className="font-bold text-[#1A3325]">3. PACKAGING &amp; DELIVERY – GUIDELINES</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Order Preparation:</strong> Sellers must prepare the parcel within 5 days of receiving the order.</li>
+                  <li><strong>Safe Packaging:</strong> Sellers must ensure that all items are packed safely and securely. A video of the packaging process must be recorded and retained for at least 1 month as evidence in the event of a dispute.</li>
+                  <li><strong>Parcel Measurements &amp; Weight:</strong> After completing the packaging, sellers must take photographs showing all parcel dimensions (Length × Breadth × Height), measure and record the parcel&apos;s weight using a weighing machine, and enter the correct dimensions and weight at the delivery point against the respective order.</li>
+                  <li><strong>Shipping Label:</strong> Sellers must attach the generated shipping label to the parcel.</li>
+                  <li><strong>Mandatory Stickers:</strong> Sellers must attach the following two stickers to every parcel: &ldquo;Live Plant – Handle with Care&rdquo; and &ldquo;Unboxing Video Mandatory&rdquo;. Soft copies of both stickers will be provided by email. Sellers must print them and keep them ready for use.</li>
+                  <li><strong>No Gifts or Thank-You Cards:</strong> Sellers are strictly instructed not to include any additional gifts or thank-you cards inside parcels.</li>
+                  <li><strong>Plant Identification Tag:</strong> Sellers must attach a plant identification tag to each plant so that customers can easily identify the correct plant.</li>
+                </ol>
+              </div>
+              <div>
+                <p className="font-bold text-[#1A3325]">4. PAYMENTS, COMMISSION &amp; PENALTIES – TERMS &amp; CONDITIONS</p>
+                <ol className="list-decimal pl-4 space-y-1 mt-1">
+                  <li><strong>Platform Commission:</strong> A 15% commission will be deducted from the total order value. The remaining payable amount will be transferred to the seller&apos;s registered bank account.</li>
+                  <li><strong>Payment Timeline:</strong> Payments will be processed within 48 hours after successful delivery of the parcel.</li>
+                  <li><strong>Packaging Allowance:</strong> Sellers will receive ₹15 per parcel as a packaging allowance to help cover safe packaging costs.</li>
+                  <li><strong>Product Pricing:</strong> Sellers must consider their packaging expenses and the 15% platform commission when determining the final selling price of their products.</li>
+                  <li><strong>Refund Policy for Incorrect or Damaged Products:</strong> If a customer reports receiving an incorrect product or a dead or damaged plant within 24 hours of delivery, supported by a valid unboxing video, the product value will be refunded to the customer in accordance with the platform&apos;s refund policy, and the seller will not receive payment for the particular plant or order concerned.</li>
+                  <li><strong>False or Misrepresented Products:</strong> If a seller supplies a false or misrepresented product and a customer raises a complaint supported by valid evidence, the amount paid for the disputed product will be refunded to the customer. The corresponding amount will be deducted from the seller&apos;s payable balance.</li>
+                </ol>
+              </div>
+              <div className="rounded-xl border border-[#dce3d6] bg-white p-3.5">
+                <p className="font-bold text-[#1A3325]">IMPORTANT NOTE</p>
+                <p className="mt-1">All sellers are strictly required to read, understand, and comply with all the above-mentioned Terms &amp; Conditions. Failure to follow any of these rules, violation of platform policies, or failure to maintain the required standards may result in the suspension or permanent deactivation of the Seller ID at any time, without any prior notice. The platform management reserves the right to take appropriate action whenever necessary. By registering as a seller, you acknowledge that you have read, understood, and agree to abide by all the above Terms &amp; Conditions.</p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-[#e5e8df] bg-white px-5 py-3">
+              <button
+                type="button"
+                onClick={() => { setTermsAccepted(true); setShowTermsModal(false) }}
+                className="rounded-full bg-[#1A3325] px-5 py-2 text-xs font-semibold text-white hover:bg-[#294735]"
+              >
+                I Agree &amp; Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <dialog ref={confirmationRef} onClose={() => setApplicationReceived(false)} aria-labelledby="application-success-heading" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[1.75rem] border border-[#e5e8df] bg-[#fbfaf6] p-0 text-[#1A3325] shadow-2xl backdrop:bg-[#0f291e]/65">
         <div className="p-6 text-center sm:p-8">
