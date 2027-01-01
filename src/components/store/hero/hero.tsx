@@ -5,41 +5,46 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowRight, Check, Heart, Plus, ShieldCheck, Truck, Leaf, Star, StarHalf, ShoppingBag } from 'lucide-react'
 import { useCart } from '@/components/store/cart-context'
-import { formatINR, products } from '@/components/store/products'
+import { formatINR, products, type Product } from '@/components/store/products'
+import { getStorefrontProducts } from '@/lib/api/storefront'
 
-// Map the featured plants to their standard brightly lit images
-const cardImages: Record<string, string> = {
-  monstera: '/images/monstera.png',
-  'peace-lily': '/images/peace-lily.png',
-  areca: '/images/areca-palm.png',
-}
-
-const featured = products.filter((p) => p.id in cardImages)
 const careLabel = { 1: 'Easy care', 2: 'Some care', 3: 'Green thumb' } as const
 const cats = [
   { label: 'Bestsellers', href: '/#bestsellers' },
-  { label: 'Air Purifying', href: '/shop?filter=air-purifier' },
-  { label: 'Low Light', href: '/shop?filter=low-light' },
-  { label: 'Pet Friendly', href: '/shop?filter=pet-friendly' },
-  { label: 'Under ₹499', href: '/shop?price=under-499' },
+  { label: 'Adenium', href: '/shop?category=adenium' },
+  { label: 'Cactus', href: '/shop?category=cactus' },
+  { label: 'Orchids', href: '/shop?category=dendrobium-orchids' },
+  { label: 'Pots & Media', href: '/shop?category=pots-media' },
 ]
 
 export function Hero() {
   const { addItem, wishlist, toggleWishlist } = useCart()
+  const [featured, setFeatured] = useState<Product[]>(products.slice(0, 3))
   const [activeIndex, setActiveIndex] = useState(0)
   const [addedId, setAddedId] = useState<string | null>(null)
 
+  useEffect(() => {
+    getStorefrontProducts().then((live) => {
+      if (live && live.length > 0) {
+        const picked = live.filter((p) => p.isFeatured)
+        setFeatured((picked.length > 0 ? picked : live).slice(0, 3))
+        setActiveIndex(0)
+      }
+    })
+  }, [])
+
   // Auto-slideshow interval
   useEffect(() => {
+    if (featured.length <= 1) return
     const timer = setInterval(() => {
       setActiveIndex((current) => (current + 1) % featured.length)
       setAddedId(null)
     }, 5000) // Changes every 5 seconds
     
     return () => clearInterval(timer)
-  }, [])
+  }, [featured.length])
 
-  const plant = featured[activeIndex]
+  const plant = featured[activeIndex % featured.length] ?? featured[0]
   const size = plant?.sizes[0]
 
   function handleAdd() {
@@ -49,7 +54,7 @@ export function Hero() {
       productId: plant.id,
       productName: plant.name,
       size: size.label,
-      pot: 'Standard Eco Nursery Pot',
+      pot: 'Nursery Grow Bag / Pot',
       price: size.price,
       image: plant.image,
       nurseryName: plant.nursery.name,
@@ -117,7 +122,7 @@ export function Hero() {
                 <Star className="size-4 fill-current" />
                 <StarHalf className="size-4 fill-current" />
               </div>
-              <span><b className="font-semibold text-white">4.9/5</b> from 2,400+ happy plant parents</span>
+              <span><b className="font-semibold text-white">4.9/5</b> rated by home gardeners</span>
             </div>
           </div>
 
@@ -128,7 +133,7 @@ export function Hero() {
                 <Link href={`/shop/${plant.slug}`} aria-label={`View ${plant.name}`} className="absolute inset-0 z-0">
                   <Image 
                     key={plant.id} 
-                    src={cardImages[plant.id] || plant.image}
+                    src={plant.image}
                     alt={plant.name} 
                     fill 
                     sizes="(min-width: 1024px) 320px, 288px"

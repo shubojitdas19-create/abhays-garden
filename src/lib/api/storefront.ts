@@ -525,7 +525,8 @@ export async function getStorefrontCategories(): Promise<Array<{ id: string; nam
     })
     if (!res.ok) return []
     const json = await res.json()
-    return json.success && Array.isArray(json.categories) ? json.categories : []
+    const list = json.data?.categories ?? json.categories
+    return json.success && Array.isArray(list) ? list : []
   } catch {
     return []
   }
