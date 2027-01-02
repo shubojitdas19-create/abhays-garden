@@ -361,7 +361,8 @@ export function CheckoutContent() {
         router.push(`/order-success/${encodeURIComponent(orderId)}`)
       }
 
-      if (payment !== 'cod' && res.razorpayOrderId && res.razorpayKeyId) {
+      const rzpKey = res.gatewayKeyId || res.razorpayKeyId
+      if (payment !== 'cod' && res.razorpayOrderId && rzpKey) {
         const loaded = await loadRazorpayScript()
         if (!loaded) {
           setSubmitError('Unable to load Razorpay payment window. Please check your connection or use Cash on Delivery.')
@@ -369,7 +370,7 @@ export function CheckoutContent() {
           return
         }
         const rzp = new (window as any).Razorpay({
-          key: res.razorpayKeyId,
+          key: rzpKey,
           amount: Math.round(totalAmount * 100),
           currency: 'INR',
           name: "Abhay's Roof Garden",
