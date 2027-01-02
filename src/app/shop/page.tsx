@@ -5,8 +5,8 @@ import { Filter as FilterIcon, ArrowDownUp, X, Check } from 'lucide-react'
 import { SiteHeader } from '@/components/store/layout/site-header'
 import { CartProvider } from '@/components/store/cart-context'
 import { ProductCard } from '@/components/store/product-card'
-import { products, filters, type ProductFilter } from '@/components/store/products'
-import { getStorefrontProducts } from '@/lib/api/storefront'
+import { products, type Product } from '@/components/store/products'
+import { getStorefrontCategories, getStorefrontProducts } from '@/lib/api/storefront'
 
 const sortOptions = [
   { id: 'featured', label: 'Featured' },
@@ -16,8 +16,9 @@ const sortOptions = [
 ]
 
 export default function ShopPage() {
-  const [catalog, setCatalog] = useState(products)
-  const [activeFilter, setActiveFilter] = useState<ProductFilter>('all')
+  const [catalog, setCatalog] = useState<Product[]>(products)
+  const [categories, setCategories] = useState<Array<{ id: string; name: string; slug: string }>>([])
+  const [activeCategory, setActiveCategory] = useState<string>('all')
   const [priceUnder499, setPriceUnder499] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [activeSort, setActiveSort] = useState('featured')
@@ -26,15 +27,16 @@ export default function ShopPage() {
   const [isMobileSortOpen, setIsMobileSortOpen] = useState(false)
 
   useEffect(() => {
-    getStorefrontProducts().then((data) => {
-      if (data && data.length > 0) setCatalog(data)
+    Promise.all([getStorefrontProducts(), getStorefrontCategories()]).then(([prods, cats]) => {
+      if (prods && prods.length > 0) setCatalog(prods)
+      if (cats && cats.length > 0) setCategories(cats)
     })
   }, [])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const requestedFilter = filters.find((filter) => filter.id === params.get('filter'))
-    if (requestedFilter) setActiveFilter(requestedFilter.id)
+    const catParam = (params.get('category') ?? '').trim()
+    if (catParam) setActiveCategory(catParam)
     setPriceUnder499(params.get('price') === 'under-499')
     setSearchQuery((params.get('q') ?? '').trim())
   }, [])
@@ -48,19 +50,35 @@ export default function ShopPage() {
     return () => { document.body.style.overflow = 'unset' }
   }, [isMobileFilterOpen, isMobileSortOpen])
 
-  const activeFilterLabel = filters.find((filter) => filter.id === activeFilter)?.label ?? 'All Plants'
+  const selectCategory = (slug: string) => {
+    setActiveCategory(slug)
+    const url = new URL(window.location.href)
+    if (slug === 'all') {
+      url.searchParams.delete('category')
+    } else {
+      url.searchParams.set('category', slug)
+    }
+    window.history.replaceState({}, '', url.pathname + url.search)
+  }
+
+  const activeCategoryObj = categories.find((c) => c.slug === activeCategory)
+  const activeFilterLabel = activeCategoryObj?.name ?? (activeCategory !== 'all' ? activeCategory.replace(/-/g, ' ') : 'All Plants')
   const pageTitle = searchQuery
     ? `Results for "${searchQuery}"`
     : priceUnder499
       ? 'Plants under ₹499'
-      : activeFilter === 'all'
+      : activeCategory === 'all'
         ? 'All Plants'
         : activeFilterLabel
 
   const displayProducts = useMemo(() => {
     let result = [...catalog]
-    if (activeFilter !== 'all') {
-      result = result.filter(p => p.filters.includes(activeFilter))
+    if (activeCategory !== 'all') {
+      result = result.filter(
+        (p) =>
+          p.categorySlug === activeCategory ||
+          p.categoryName?.toLowerCase() === activeCategory.toLowerCase()
+      )
     }
     if (priceUnder499) {
       result = result.filter((product) => (product.sizes[1] ?? product.sizes[0]).price < 500)
@@ -68,7 +86,7 @@ export default function ShopPage() {
     if (searchQuery) {
       const q = searchQuery.toLowerCase()
       result = result.filter((product) => {
-        const haystack = `${product.name} ${product.botanical} ${product.nursery.name} ${product.careSummary.light} ${product.filters.join(' ')} ${product.description}`.toLowerCase()
+        const haystack = `${product.name} ${product.botanical} ${product.categoryName || ''} ${product.nursery.name} ${product.careSummary.light} ${product.filters.join(' ')} ${product.description}`.toLowerCase()
         return haystack.includes(q)
       })
     }
@@ -80,7 +98,7 @@ export default function ShopPage() {
       result.sort((a, b) => (b.rating || 0) - (a.rating || 0))
     }
     return result
-  }, [catalog, activeFilter, activeSort, priceUnder499, searchQuery])
+  }, [catalog, activeCategory, activeSort, priceUnder499, searchQuery])
 
   return (
     <CartProvider>
@@ -97,13 +115,13 @@ export default function ShopPage() {
               Showing {displayProducts.length} {displayProducts.length === 1 ? 'result' : 'results'}
             </p>
           </div>
-          {(searchQuery || priceUnder499 || activeFilter !== 'all') && (
+          {(searchQuery || priceUnder499 || activeCategory !== 'all') && (
             <button
               type="button"
               onClick={() => {
                 setSearchQuery('')
                 setPriceUnder499(false)
-                setActiveFilter('all')
+                selectCategory('all')
                 window.history.replaceState({}, '', '/shop')
               }}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#dce4d9] bg-white px-4 text-xs font-semibold text-[#1A3325] transition-colors hover:bg-[#edf1e9]"
@@ -125,33 +143,33 @@ export default function ShopPage() {
                 {/* All Categories Option */}
                 <li>
                   <button
-                    onClick={() => { setActiveFilter('all'); setPriceUnder499(false) }}
+                    onClick={() => { selectCategory('all'); setPriceUnder499(false) }}
                     className="group flex w-full items-center gap-3 text-left text-sm transition-colors"
                   >
                     <div className={`flex size-4.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
-                      activeFilter === 'all' ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white group-hover:border-[#1A3325]'
+                      activeCategory === 'all' ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white group-hover:border-[#1A3325]'
                     }`}>
-                      {activeFilter === 'all' && <Check className="size-3.5" />}
+                      {activeCategory === 'all' && <Check className="size-3.5" />}
                     </div>
-                    <span className={activeFilter === 'all' ? 'font-bold text-[#1A3325]' : 'text-gray-600 group-hover:text-[#1A3325]'}>
+                    <span className={activeCategory === 'all' ? 'font-bold text-[#1A3325]' : 'text-gray-600 group-hover:text-[#1A3325]'}>
                       All Categories
                     </span>
                   </button>
                 </li>
                 {/* Dynamic Options */}
-                {filters.map((f) => (
-                  <li key={f.id}>
+                {categories.map((cat) => (
+                  <li key={cat.id}>
                     <button
-                      onClick={() => setActiveFilter(f.id)}
+                      onClick={() => selectCategory(cat.slug)}
                       className="group flex w-full items-center gap-3 text-left text-sm transition-colors"
                     >
                       <div className={`flex size-4.5 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
-                        activeFilter === f.id ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white group-hover:border-[#1A3325]'
+                        activeCategory === cat.slug ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white group-hover:border-[#1A3325]'
                       }`}>
-                        {activeFilter === f.id && <Check className="size-3.5" />}
+                        {activeCategory === cat.slug && <Check className="size-3.5" />}
                       </div>
-                      <span className={activeFilter === f.id ? 'font-bold text-[#1A3325]' : 'text-gray-600 group-hover:text-[#1A3325]'}>
-                        {f.label}
+                      <span className={activeCategory === cat.slug ? 'font-bold text-[#1A3325]' : 'text-gray-600 group-hover:text-[#1A3325]'}>
+                        {cat.name}
                       </span>
                     </button>
                   </li>
@@ -204,7 +222,7 @@ export default function ShopPage() {
               <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50">
                 <p className="font-medium text-gray-500">No plants found for this category.</p>
                 <button 
-                  onClick={() => { setActiveFilter('all'); setPriceUnder499(false) }}
+                  onClick={() => { selectCategory('all'); setPriceUnder499(false) }}
                   className="mt-4 text-sm font-bold text-[#C26743] hover:underline"
                 >
                   Clear filters
@@ -229,8 +247,8 @@ export default function ShopPage() {
           className="flex flex-1 items-center justify-center gap-2 text-sm font-bold text-[#1A3325] active:bg-gray-50"
         >
           <FilterIcon className="size-4" /> Filter
-          {(activeFilter !== 'all' || priceUnder499) && (
-            <span className="flex size-4 items-center justify-center rounded-full bg-[#C26743] text-[9px] font-bold text-white">{Number(activeFilter !== 'all') + Number(priceUnder499)}</span>
+          {(activeCategory !== 'all' || priceUnder499) && (
+            <span className="flex size-4 items-center justify-center rounded-full bg-[#C26743] text-[9px] font-bold text-white">{Number(activeCategory !== 'all') + Number(priceUnder499)}</span>
           )}
         </button>
       </div>
@@ -285,33 +303,33 @@ export default function ShopPage() {
                 {/* All Categories Option for Mobile */}
                 <li>
                   <button
-                    onClick={() => { setActiveFilter('all'); setIsMobileFilterOpen(false); }}
+                    onClick={() => { selectCategory('all'); setIsMobileFilterOpen(false); }}
                     className="flex w-full items-center gap-4 rounded-xl px-4 py-4 text-left text-sm font-medium transition-colors active:bg-gray-50"
                   >
                     <div className={`flex size-5 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
-                      activeFilter === 'all' ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white'
+                      activeCategory === 'all' ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white'
                     }`}>
-                      {activeFilter === 'all' && <Check className="size-3.5" />}
+                      {activeCategory === 'all' && <Check className="size-3.5" />}
                     </div>
-                    <span className={activeFilter === 'all' ? 'font-bold text-[#1A3325]' : 'text-gray-700'}>
+                    <span className={activeCategory === 'all' ? 'font-bold text-[#1A3325]' : 'text-gray-700'}>
                       All Categories
                     </span>
                   </button>
                 </li>
                 {/* Dynamic Options for Mobile */}
-                {filters.map((f) => (
-                  <li key={f.id}>
+                {categories.map((cat) => (
+                  <li key={cat.id}>
                     <button
-                      onClick={() => { setActiveFilter(f.id); setIsMobileFilterOpen(false); }}
+                      onClick={() => { selectCategory(cat.slug); setIsMobileFilterOpen(false); }}
                       className="flex w-full items-center gap-4 rounded-xl px-4 py-4 text-left text-sm font-medium transition-colors active:bg-gray-50"
                     >
                       <div className={`flex size-5 shrink-0 items-center justify-center rounded-[4px] border transition-colors ${
-                        activeFilter === f.id ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white'
+                        activeCategory === cat.slug ? 'border-[#1A3325] bg-[#1A3325] text-white' : 'border-gray-300 bg-white'
                       }`}>
-                        {activeFilter === f.id && <Check className="size-3.5" />}
+                        {activeCategory === cat.slug && <Check className="size-3.5" />}
                       </div>
-                      <span className={activeFilter === f.id ? 'font-bold text-[#1A3325]' : 'text-gray-700'}>
-                        {f.label}
+                      <span className={activeCategory === cat.slug ? 'font-bold text-[#1A3325]' : 'text-gray-700'}>
+                        {cat.name}
                       </span>
                     </button>
                   </li>
